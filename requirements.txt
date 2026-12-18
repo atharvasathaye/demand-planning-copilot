@@ -1,4 +1,4 @@
-# Runtime dependencies (used by Streamlit Community Cloud). Tested with Python 3.11-3.13.
+# Runtime dependencies (used by Streamlit Community Cloud). Requires Python 3.12+ (numpy 2.5 dropped 3.11). Tested on 3.12 and 3.13.
 streamlit==1.68.0
 pandas==3.0.5
 numpy==2.5.3

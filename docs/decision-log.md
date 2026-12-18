@@ -51,3 +51,4 @@
 11. **Overlapping chart labels.** See decision 25.
 12. **Literal `\$` in HTML blocks and accidental LaTeX.** Text inside raw HTML now uses an HTML entity, and markdown text escapes `$`.
 13. **Narrative wording** said "with the proposed order" when the order was 0, and had doubled parentheses. Fixed, with a test that every number in each narrative comes from the computed result.
+14. **CI on Python 3.11 failed** on the first public push: `numpy==2.5.3` requires Python ≥ 3.12. Supported versions are now 3.12+ (README, setup script, `pyproject.toml`, CI matrix 3.12/3.13). Community Cloud runs 3.12.

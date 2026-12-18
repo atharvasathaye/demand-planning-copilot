@@ -96,7 +96,7 @@ The numbers describe the synthetic generator, not real demand. [Limitations](doc
 
 ## Run locally
 
-Requires Python 3.11+.
+Requires Python 3.12+ (numpy 2.5 does not support 3.11).
 
 ```bash
 python -m venv .venv

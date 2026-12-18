@@ -12,7 +12,7 @@ Status as of 2026-12-18. Every result below comes from an actual run; nothing is
 | Independent re-implementation | `scripts/independent_check.py data/sample --export` | 192/192 values match (forecast, method choice, weekly balance, order units, order value) |
 | Recorded AI evaluation | `python -m dpc.ai_eval run --source claude` | 12/12 clear notes exact, 5/5 ambiguous notes select or abstain, 15/15 bad notes take no action, 0 unsafe |
 | Browser smoke test (Playwright, 1440×900 and 390×844) | `scripts/browser_smoke.py` | 12/12 checks |
-| CI (GitHub Actions, Python 3.11 / 3.12 / 3.13) | `.github/workflows/ci.yml` | see the repository's Actions tab |
+| CI (GitHub Actions, Python 3.12 / 3.13) | `.github/workflows/ci.yml` | see the repository's Actions tab |
 
 What the test suite covers:
 - **Calculations:** the hand-check fixture (50, 46, 6 → 24; delayed: 50, 10, −30 → 60; early stockout → expedite), lead-time boundaries for L = 1–6, and case-pack rounding.
