@@ -63,6 +63,8 @@ table.prop {width:100%; border-collapse:collapse; margin:6px 0 4px 0; font-size:
 table.prop th {text-align:left; color:#6b7280; font-weight:500; border-bottom:1px solid #e3e6eb; padding:4px 6px;}
 table.prop td {border-bottom:1px solid #f0f2f5; padding:5px 6px; vertical-align:top;}
 [data-testid="stMetricLabel"] p {font-size: .85rem; color:#4a5563;}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] div, [data-testid="stMetricLabel"] p {white-space: normal; overflow: visible; text-overflow: clip;}
+[data-testid="stMetricDelta"] div {white-space: normal;}
 </style>
 """
 

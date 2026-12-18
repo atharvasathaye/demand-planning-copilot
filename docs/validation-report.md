@@ -51,7 +51,26 @@ Where things were stopped: by the model itself on 11 notes, by the Python guard 
 
 ## 4. Public deployment
 
-Pending: Streamlit Community Cloud deployment, fresh-browser tests at several screen sizes, and workbook reconciliation from the live app.
+URL: https://demand-planning-copilot.streamlit.app (Streamlit Community Cloud, Python 3.12, branch `main`, `app.py`). Tested 18 Dec 2026 by hand in a logged-out browser profile.
+
+| Check | Result |
+|---|---|
+| Opens without login | Pass, in a fresh logged-out profile |
+| Baseline KPIs | 4 act this week, 1 stockout risk, $4,845, 2 review, 13.8% (naive 22.7%) |
+| Supplier delay → confirm | HG-001 order 0 → 24, order value $6,333, act this week 5 |
+| Short shipment → confirm | HG-004 order 72 → 132, order value $5,397 |
+| Promotion +40% HG-010 W2 | HG-010 order 30 → 78, order value $5,555 |
+| Vague note | Needs your decision; Confirm stays disabled until a PO line and week are picked |
+| Suspicious note | Blocked by the Python screen, model not called |
+| Custom note with no recording | Explains that there is no recording and offers the file workflow; nothing changes |
+| Live AI selected, no key configured | Notice shown; app falls back to recorded answers |
+| Hand-check dataset | FX-02 expedite 96 units, FX-01 order 24 units, $4,080 |
+| Tabs | Forecast accuracy, Data & audit trail (HG-010 trace: need 74 → 78 units, $1,154.40) and Method render |
+| Screen sizes | 1440×900 and 390×844 pass. At 820×1180 KPI labels were cut off; fixed by wrapping them (checked at 820 px locally) |
+
+Every scenario figure above equals the value from running the same commit's pipeline locally (`build_plan` on `data/sample` and `data/fixture`).
+
+Not done on the live app: the Excel file was not downloaded there. The export code is the same one checked by `scripts/independent_check.py` (192/192 values match). One deployment note: a push to `main` was not picked up within about 3 minutes, so the app was rebooted from the dashboard.
 
 ## 5. Open issues
 See [limitations.md](limitations.md).

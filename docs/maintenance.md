@@ -6,7 +6,7 @@
 1. Work on a branch: `git checkout -b my-change`.
 2. Run `python scripts/verify.py` locally (lint, data reproduction, tests, independent check, AI eval). Everything must PASS.
 3. Push and open a pull request. CI (`.github/workflows/ci.yml`) runs lint, data reproduction, all tests and the independent check on Python 3.12 and 3.13.
-4. Merge to `main`. Community Cloud redeploys automatically within a few minutes.
+4. Merge to `main`. Community Cloud usually redeploys within a few minutes. If the live app still shows the old version, open share.streamlit.io, click ⋮ next to the app and choose **Reboot**.
 5. Open the live URL in a private window and repeat the guided demo (supplier delay → confirm → order 0 → 24 units on HG-001). Optionally run `python scripts/browser_smoke.py https://demand-planning-copilot.streamlit.app`.
 
 ## Secrets (Live AI)

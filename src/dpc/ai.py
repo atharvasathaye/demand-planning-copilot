@@ -176,8 +176,8 @@ def replay_record(prompt: str, kind: str = "extract", sources: tuple[str, ...] =
 def replay_lookup(prompt: str, kind: str = "extract", sources: tuple[str, ...] = REPLAY_SOURCES) -> ModelReply:
     rec = replay_record(prompt, kind, sources)
     if rec is None:
-        return ModelReply(None, "replay", "", "No recorded answer exists for this exact note. Switch to Live AI, or use the "
-                          "file workflow (export the prompt, run it in Claude Code, paste the JSON back).")
+        return ModelReply(None, "replay", "", "No recorded answer exists for this exact note. Use Live AI where it is configured, "
+                          "or the file workflow (export the prompt, run it in Claude Code, paste the JSON back).")
     src = f"RECORDED · {rec.get('model_short', rec.get('model', '?'))} · {rec.get('recorded_at', '?')[:10]} · not live"
     return ModelReply(rec["raw_output"], "replay", src, model=rec.get("model"))
 
