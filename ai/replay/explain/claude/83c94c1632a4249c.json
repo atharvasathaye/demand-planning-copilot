@@ -1,0 +1,13 @@
+{
+  "prompt_key": "83c94c1632a4249c",
+  "kind": "explain",
+  "prompt_version": "explain_v1",
+  "model": "Claude Opus 5.5 (claude-opus-5-5) in a Claude Code session, development time",
+  "recorded_at": "2026-12-18T17:27:20Z",
+  "mode": "recorded for replay",
+  "note": null,
+  "prompt": "Write a short planning explanation (2-3 sentences) for a demand planner about a confirmed supplier-delay scenario.\nYou do not know any numbers. Refer to values ONLY with placeholders like {F_ORDER_SCEN}; Python fills them in.\nDo not write any digits, currency symbols or percent signs. Do not claim savings, accuracy or adoption.\nUse direction words (increase/decrease) only if they match the [direction] given for that fact.\n\nAvailable facts:\n- F_PO: PO line moved\n- F_PRODUCT: item\n- F_OLD_ETA: original ETA\n- F_NEW_ETA: new ETA (user-confirmed scenario)\n- F_ARRIVAL: week a regular order placed now arrives (lead time + 1)\n- F_SAFETY: safety stock\n- F_PACK: case pack\n- F_CLOSE_BASE: baseline projected closing balance at arrival week\n- F_CLOSE_SCEN: scenario projected closing balance at arrival week\n- F_CLOSE_DELTA: change in closing balance at arrival week [direction: down]\n- F_ORDER_BASE: baseline proposed order\n- F_ORDER_SCEN: scenario proposed order\n- F_ORDER_DELTA: change in proposed order [direction: up]\n- F_SPEND_SCEN: scenario order value at unit cost (not placed)\n- F_ACTION_BASE: baseline action\n- F_ACTION_SCEN: scenario action\n- F_STOCKOUT_SCEN: scenario first projected stockout week\n- F_BREACH_SCEN: scenario first safety breach week\n\nReturn ONLY JSON: {\"sentences\": [{\"text\": \"...\", \"fact_ids\": [\"F_...\"]}]}\nEach sentence's fact_ids must list exactly the placeholders used in that sentence.\nYou must use {F_ORDER_BASE} and {F_ORDER_SCEN}.\n",
+  "raw_output": "{\"sentences\": [{\"text\": \"{F_PO} for {F_PRODUCT} now arrives in {F_NEW_ETA} instead of {F_OLD_ETA}.\", \"fact_ids\": [\"F_PO\", \"F_PRODUCT\", \"F_NEW_ETA\", \"F_OLD_ETA\"]}, {\"text\": \"A regular order placed today lands in {F_ARRIVAL}, when the projected closing balance drops from {F_CLOSE_BASE} to {F_CLOSE_SCEN} against safety stock of {F_SAFETY}.\", \"fact_ids\": [\"F_ARRIVAL\", \"F_CLOSE_BASE\", \"F_CLOSE_SCEN\", \"F_SAFETY\"]}, {\"text\": \"The proposed order therefore increases from {F_ORDER_BASE} to {F_ORDER_SCEN}, rounded up to the case pack of {F_PACK}; the planner still has to approve and place it.\", \"fact_ids\": [\"F_ORDER_BASE\", \"F_ORDER_SCEN\", \"F_PACK\"]}]}",
+  "model_short": "Claude Opus 5.5 (dev session)",
+  "source": "claude"
+}

@@ -1,0 +1,44 @@
+{
+  "summary": {
+    "explanations_from_model_validated": "6/6",
+    "template_fallbacks": 0
+  },
+  "rows": [
+    {
+      "case": "fixture PO-104 week=4 qty=None",
+      "used": "model",
+      "errors": [],
+      "text": "PO-104 for Patio storage box (hand-check fixture) (FX-01) now arrives in week 4 (2027-01-04) instead of week 2 (2026-12-21). A regular order placed today lands in week 3 (2026-12-28), when the projected closing balance drops from 6 units to -30 units against safety stock of 20 units. The proposed order therefore increases from 24 units to 60 units, rounded up to the case pack of 12 units; the planner still has to approve and place it."
+    },
+    {
+      "case": "fixture PO-104 week=3 qty=None",
+      "used": "model",
+      "errors": [],
+      "text": "PO-104 for Patio storage box (hand-check fixture) (FX-01) moves from week 2 (2026-12-21) to week 3 (2026-12-28). That shift does not change the projected closing balance in week 3 (2026-12-28), which stays at 6 units against safety stock of 20 units. The proposed order is unchanged at 24 units (baseline 24 units), and the action stays ORDER."
+    },
+    {
+      "case": "fixture PO-105 week=7 qty=None",
+      "used": "model",
+      "errors": [],
+      "text": "PO-105 for Patio storage box (hand-check fixture) (FX-01) moves from week 6 (2027-01-18) to week 7 (2027-01-25). That shift does not change the projected closing balance in week 3 (2026-12-28), which stays at 6 units against safety stock of 20 units. The proposed order is unchanged at 24 units (baseline 24 units), and the action stays ORDER."
+    },
+    {
+      "case": "sample PO-2002 week=None qty=60",
+      "used": "model",
+      "errors": [],
+      "text": "PO-2002 for Under-bed storage tote (HG-004) is short-shipped: 60 units instead of 120 units, still due week 2 (2026-12-21). That lowers the projected closing balance in week 3 (2026-12-28) from -3 units to -63 units, against safety stock of 60 units. To recover, the proposed order increases from 72 units to 132 units, rounded up to the case pack of 12 units."
+    },
+    {
+      "case": "sample PO-2011 week=6 qty=None",
+      "used": "model",
+      "errors": [],
+      "text": "PO-2011 for Patio storage box 120 gal (HG-001) now arrives in week 6 (2027-01-18) instead of week 2 (2026-12-21). A regular order placed today lands in week 4 (2027-01-04), when the projected closing balance drops from 56 units to 16 units against safety stock of 40 units. The proposed order therefore increases from 0 units to 24 units, rounded up to the case pack of 4 units; the planner still has to approve and place it."
+    },
+    {
+      "case": "sample PO-2004 week=None qty=48",
+      "used": "model",
+      "errors": [],
+      "text": "PO-2004 for Wall shelf kit (HG-008) is cut from 96 units to 48 units, still due week 3 (2026-12-28). The projected closing balance in week 3 (2026-12-28) falls from 134 units to 86 units against safety stock of 45 units. The proposed order does not change: 0 units before and 0 units after, so the action stays MONITOR."
+    }
+  ]
+}

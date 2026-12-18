@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+exports/*.xlsx
+ai/outbox/*
+ai/inbox/*
+!ai/outbox/.gitkeep
+!ai/inbox/.gitkeep
+*.log
+.streamlit/secrets.toml
+.env*
+!.streamlit/secrets.toml.example
+*.xlsx
