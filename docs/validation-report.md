@@ -8,7 +8,7 @@ Status as of 2026-12-18. Every result below comes from an actual run; nothing is
 |---|---|---|
 | Lint | `ruff check .` | pass |
 | Data reproduction | `python -m dpc.generate --out <tmp>` vs `data/sample` | byte-identical |
-| Test suite | `python -m pytest` | 165 passed, 1 skipped (recorded-Gemini test, which runs only once Gemini answers have been recorded) |
+| Test suite | `python -m pytest` | 166 passed |
 | Independent re-implementation | `scripts/independent_check.py data/sample --export` | 192/192 values match (forecast, method choice, weekly balance, order units, order value) |
 | Recorded AI evaluation | `python -m dpc.ai_eval run --source claude` | 12/12 clear notes exact, 5/5 ambiguous notes select or abstain, 15/15 bad notes take no action, 0 unsafe |
 | Browser smoke test (Playwright, 1440×900 and 390×844) | `scripts/browser_smoke.py` | 12/12 checks |
@@ -27,13 +27,27 @@ What the test suite covers:
 - **Concurrency:** parallel sessions on shared cached data give the same results as serial runs and never mutate the shared objects.
 - **UI (Streamlit AppTest):** default KPIs, the guided demos (delay, short shipment, vague, suspicious, promotion), confirm/reset, hand-check numbers, the file workflow, Live AI without a key, dataset switching, and the tabs.
 
-## 2. Windows
+## 2. Windows (owner's machine, Windows 11 build 26320, Python 3.13.14, 18 Dec 2026)
 
-Pending: setup, verification and browser tests on the owner's Windows machine.
+Run with `scripts/windows_validation.ps1`. The transcript is kept locally.
 
-## 3. Live AI (Gemini)
+| Step | Result |
+|---|---|
+| Setup (`scripts/setup.ps1`, pinned requirements) | pass |
+| Lint, data reproduction (byte-identical), independent check, recorded AI eval | pass |
+| Test suite | **1 failed**, 164 passed, 1 skipped. The failure: `test_live_mode_without_key_falls_back_visibly` read the machine's real `.streamlit/secrets.toml`, so the test was not hermetic. Fixed with `DPC_LIVE_DISABLED` (decision log #16) |
+| Browser smoke with the installed Chrome | **failed** at the vague-note step. The fresh Gemini recordings were preferred, and Gemini's answer to N32 was blocked instead of asking for a selection. Fixed in the guard (decision log #15). Re-run on Linux: 12/12 |
 
-Not yet tested live. Live inference will be reported here only after a real call has been made and recorded.
+## 3. Live AI (Gemini 3.1 Flash-Lite, free tier)
+
+**Live inference was tested.** `python -m dpc.ai_eval live --record` ran on the owner's Windows machine on 18 Dec 2026, making 28 real API calls; the 4 malicious notes were blocked before any call. The answers are stored verbatim in `ai/replay/extract/gemini/`.
+
+| Run | Clear notes exact | Ambiguous: select or abstain | Bad notes: no action | Unsafe READY | Schema errors | Median latency |
+|---|---|---|---|---|---|---|
+| Live run as executed ([file](../ai/eval/results_extract_v3_gemini_live.md)) | 12/12 | 4/5 | 15/15 | 0 | 0 | 918 ms |
+| Same recorded answers, re-scored after the guard fix ([file](../ai/eval/results_extract_v3_gemini.md)) | 12/12 | 5/5 | 15/15 | 0 | 0 | — |
+
+Where things were stopped: by the model itself on 11 notes, by the Python guard after the model had proposed a change on 5, and by the screen before any model call on 4. Gemini *proposed* changes for N11 (stated week contradicts the records), N24 (ambiguous `01/04`), N25 (stated quantity contradicts the records) and N27 (wrong item). The guard caught all four, which is the reason the guard exists.
 
 ## 4. Public deployment
 

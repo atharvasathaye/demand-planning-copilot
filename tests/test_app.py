@@ -11,6 +11,7 @@ DEMO = "Demo network (12 SKUs)"
 @pytest.fixture
 def app(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("DPC_LIVE_DISABLED", "1")  # hermetic: ignore any local .streamlit/secrets.toml
     at = AppTest.from_file(str(C.ROOT / "app.py"), default_timeout=180)
     at.run()
     assert not at.exception

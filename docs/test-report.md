@@ -1,6 +1,6 @@
 # Test report
 
-Generated 2026-12-18 18:20 UTC by `python scripts/verify.py`.
+Generated 2026-12-18 21:36 UTC by `python scripts/verify.py`.
 
 ## Versions
 
@@ -40,7 +40,7 @@ All checks passed!
 
 ### regenerate data with seed 42 into temp dir
 
-`./.venv/bin/python -m dpc.generate --out /tmp/tmpbk_9aly4` → exit 0
+`./.venv/bin/python -m dpc.generate --out /tmp/tmp6tqdt09o` → exit 0
 
 ```
 sku.csv: 12 rows
@@ -65,10 +65,8 @@ differences: none
 ```
 ........................................................................ [ 43%]
 ........................................................................ [ 86%]
-....................s.                                                   [100%]
-=========================== short test summary info ============================
-SKIPPED [1] tests/test_recorded_model_eval.py:22: no recorded Gemini answers yet
-165 passed, 1 skipped in 20.75s
+......................                                                   [100%]
+166 passed in 22.49s
 ```
 
 ### independent re-implementation vs exported workbook

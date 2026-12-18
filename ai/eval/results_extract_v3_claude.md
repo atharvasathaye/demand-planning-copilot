@@ -1,6 +1,6 @@
 # Supplier-note extraction: extract_v3, source = claude
 
-Generated 2026-12-18 18:24 UTC.
+Generated 2026-12-18 21:36 UTC.
 
 - prompt_version: extract_v3
 - source: claude

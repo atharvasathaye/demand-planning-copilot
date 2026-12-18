@@ -114,6 +114,8 @@ def _explain_cache() -> dict:
 
 
 def _client() -> ai.GeminiClient | None:
+    if os.environ.get("DPC_LIVE_DISABLED") == "1":  # operator/test switch: force Recorded demo
+        return None
     key = _secret("GEMINI_API_KEY")
     if not key:
         return None

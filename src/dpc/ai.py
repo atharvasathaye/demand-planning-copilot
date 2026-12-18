@@ -471,6 +471,12 @@ def guard(proposal: ModelProposal | None, note: str, bundle: DataBundle, parse_e
     if not p.evidence or _norm(p.evidence) not in _norm(clean):
         return GuardResult("BLOCKED", ["Evidence is missing or is not a verbatim quote from the note."])
     cur_w, cur_q = row["current_eta_week"], row["open_qty"]
+    if po.upper() not in {x.upper() for x in _PO.findall(clean)}:
+        # The model picked a line the note never names: the planner must choose explicitly (no default).
+        w = p.new_eta_week if p.new_eta_week and 1 <= p.new_eta_week <= C.HORIZON else None
+        return GuardResult("NEEDS_SELECTION", [f"The note does not name a PO line; {po} is the model's guess. Confirm the line and week."],
+                           candidates_po=[po], candidates_week=[w] if w else list(range(1, C.HORIZON + 1)),
+                           current_qty=cur_q, new_qty=p.new_quantity)
     reasons: list[str] = []
 
     if p.item_mentioned and p.item_mentioned.strip().upper() != row["sku"].upper() and not (_tokens(p.item_mentioned) & _tokens(row["product"])):
@@ -532,9 +538,6 @@ def guard(proposal: ModelProposal | None, note: str, bundle: DataBundle, parse_e
                       current_week=cur_w, new_week=new_w if week_changes else cur_w, current_qty=cur_q,
                       new_qty=new_q if qty_changes else cur_q, new_date=new_date.isoformat() if new_date else None,
                       evidence=p.evidence)
-    if po.upper() not in mentioned_pos:
-        return GuardResult("NEEDS_SELECTION", [f"The note does not name {po}; confirm the line explicitly."],
-                           candidates_po=[po], candidates_week=[res.new_week], new_qty=res.new_qty, current_qty=cur_q)
     return res
 
 

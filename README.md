@@ -1,5 +1,7 @@
 # Demand Planning Copilot
 
+[![CI](https://github.com/atharvasathaye/demand-planning-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/atharvasathaye/demand-planning-copilot/actions/workflows/ci.yml)
+
 **Live demo:** https://demand-planning-copilot.streamlit.app · no login · synthetic data only
 
 A replenishment-exception tool for a demand or supply planner. It answers one weekly question:
@@ -90,7 +92,8 @@ See [docs/ai-usage.md](docs/ai-usage.md) for model choice, prompt history, evalu
 | Independent re-implementation (standard library only) vs exported Excel | 192/192 values match |
 | Hand-check fixture | balances 50, 46, 6 → order 24. PO-104 moved to week 4: 50, 10, −30 → order 60 |
 | Held-out forecast (792 pairs) | WAPE 13.8% vs 22.7% naive. Bias −7.4% (under-forecast). 2 of 11 SKUs lose to naive |
-| Supplier-note extraction, recorded answers (32 labelled notes) | see [docs/ai-usage.md](docs/ai-usage.md#evaluation) |
+| Supplier-note extraction, **live Gemini run** (32 labelled notes, 28 API calls) | 12/12 clear notes exact, 15/15 invalid or malicious notes stopped, 0 unsafe proposals. The guard caught 4 wrong model proposals ([details](docs/ai-usage.md#evaluation)) |
+| Windows 11 run (setup, tests, browser) | found 2 issues, both fixed ([validation report](docs/validation-report.md)) |
 
 The numbers describe the synthetic generator, not real demand. [Limitations](docs/limitations.md) are listed openly.
 

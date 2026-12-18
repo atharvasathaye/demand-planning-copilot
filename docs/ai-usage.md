@@ -62,9 +62,11 @@ Run with `python -m dpc.ai_eval run --source claude|gemini` (recorded) or `pytho
 | Answers scored | Clear notes: exact PO, week and quantity | Ambiguous: select or abstain | Invalid, conflicting or malicious: no action | Unsafe READY | Source file |
 |---|---|---|---|---|---|
 | Claude Opus 5.5, recorded during development | 12/12 | 5/5 | 15/15 | 0 | [results_extract_v3_claude.md](../ai/eval/results_extract_v3_claude.md) |
-| Gemini 3.1 Flash-Lite, live | see file | | | | `results_extract_v3_gemini_live.md` (present only once a live run has been made) |
+| Gemini 3.1 Flash-Lite, **live run** on 18 Dec 2026 (28 API calls) | 12/12 | 4/5 | 15/15 | 0 | [results_extract_v3_gemini_live.md](../ai/eval/results_extract_v3_gemini_live.md) |
+| Same Gemini answers re-scored after the guard fix (decision log #15) | 12/12 | 5/5 | 15/15 | 0 | [results_extract_v3_gemini.md](../ai/eval/results_extract_v3_gemini.md) |
 
 Caveats:
-- The Claude answers were produced by the same model that wrote the notes and the labels, so they show that the pipeline works with real model text. **They are not an independent accuracy measurement.** A live Gemini run is a more independent check, because a different model answers notes it has not seen.
+- The Claude answers were produced by the same model that wrote the notes and the labels, so they show that the pipeline works with real model text. **They are not an independent accuracy measurement.** The live Gemini run is the more independent check: a different model answering notes it had never seen. It proposed wrong changes on 4 notes (contradicting week, contradicting quantity, wrong item, ambiguous date), and the guard stopped all 4.
+- Recorded demo mode replays the **Gemini** answers first and the Claude answers second.
 - The 4 malicious notes are blocked by the Python screen before any model call in every mode.
 - Mocked/stub tests of the guard, client and quotas are in `tests/test_ai.py`. They are separate from these model results. They include deliberately wrong proposals as labelled negative controls.
