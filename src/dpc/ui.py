@@ -287,10 +287,11 @@ def _header(choice, plan, base_plan, models, has_scn) -> None:
     val, bval = float(ex["order_spend_usd"].sum()), float(bx["order_spend_usd"].sum())
     k[2].metric("Order value", f"${val:,.0f}", delta=(f"{val - bval:+,.0f}" if has_scn and val != bval else None),
                 delta_color="off", help="Units x unit cost. Proposed only; nothing is ordered by this tool.")
-    k[3].metric("Planner review", cnt(ex, "MANUAL REVIEW"), help="New items or missing stock counts: no automatic order")
+    k[3].metric("Review", cnt(ex, "MANUAL REVIEW"), help="New items or missing stock counts: no automatic order")
     if models.pooled:
         p = models.pooled
-        k[4].metric("Forecast error vs naive", f"{p['selected'].wape:.1%} vs {p['naive_last'].wape:.1%}",
+        k[4].metric("Forecast error", f"{p['selected'].wape:.1%}", delta=f"naive {p['naive_last'].wape:.1%}", delta_color="off",
+                    delta_arrow="off",
                     help="WAPE (lower is better). Held-out weeks 89-104, never used to choose the method. Bias "
                          f"{p['selected'].bias:+.1%} (negative = under-forecast).")
     else:
@@ -308,14 +309,14 @@ def _exceptions(plan, base_plan, has_scn) -> str:
         "Action": ex["action"],
         "SKU": ex["sku"],
         "Item": ex["product"].str.replace(" (hand-check fixture)", "", regex=False),
+        "Order now (u)": ex["order_units"].astype(int),
+        "Value ($)": ex["order_spend_usd"].round(0).astype(int),
         "Runs out": ex["first_stockout_week"].map(lambda w: "—" if pd.isna(w) else f"W{int(w)} · {C.future_week_date(int(w)):%b %d}"),
         "Below safety": ex["first_safety_breach_week"].map(lambda w: "—" if pd.isna(w) else f"W{int(w)} · {C.future_week_date(int(w)):%b %d}"),
         "Backorder risk (u)": ex["peak_backlog_units"].astype(int),
-        "Order now (u)": ex["order_units"].astype(int),
-        "Value ($)": ex["order_spend_usd"].round(0).astype(int),
     })
     if has_scn:
-        show.insert(7, "Δ order", [int(o - base_orders.get(s, 0)) for s, o in zip(ex["sku"], ex["order_units"], strict=True)])
+        show.insert(5, "Δ order", [int(o - base_orders.get(s, 0)) for s, o in zip(ex["sku"], ex["order_units"], strict=True)])
     st.markdown("### Exceptions, most urgent first")
     styled = show.style.map(lambda v: ACTION_STYLE.get(v, ""), subset=["Action"]).format({"Value ($)": "{:,}", "Order now (u)": "{:,}",
                                                                                           "Backorder risk (u)": "{:,}"})

@@ -29,8 +29,9 @@ def md(at):
 def test_default_screen_states_problem_and_kpis(app):
     assert "Replenishment exceptions" in md(app) and "Synthetic demo data" in md(app)
     m = metrics(app)
-    assert m["Act this week"] == "4" and m["Stockout risk"] == "1" and m["Order value"] == "$4,845" and m["Planner review"] == "2"
-    assert m["Forecast error vs naive"] == "13.8% vs 22.7%"
+    assert m["Act this week"] == "4" and m["Stockout risk"] == "1" and m["Order value"] == "$4,845" and m["Review"] == "2"
+    assert m["Forecast error"] == "13.8%"
+    assert [x for x in app.metric if x.label == "Forecast error"][0].delta == "naive 22.7%"
     df = app.dataframe[0].value.data if hasattr(app.dataframe[0].value, "data") else app.dataframe[0].value
     assert df["Action"].iloc[0] == "EXPEDITE" and app.selectbox(key="sku_pick").value == df["SKU"].iloc[0]
 

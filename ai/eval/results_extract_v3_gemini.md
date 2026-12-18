@@ -1,6 +1,6 @@
 # Supplier-note extraction: extract_v3, source = gemini
 
-Generated 2026-12-18 21:36 UTC.
+Generated 2026-12-18 22:41 UTC.
 
 - prompt_version: extract_v3
 - source: gemini
