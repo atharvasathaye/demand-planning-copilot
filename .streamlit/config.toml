@@ -9,5 +9,38 @@ headless = true
 fileWatcherType = "none"
 maxUploadSize = 5
 
+# Design tokens (mirrors src/dpc/theme.py)
 [theme]
 base = "light"
+primaryColor = "#2459D3"
+backgroundColor = "#F5F7FA"
+secondaryBackgroundColor = "#EEF2F7"
+textColor = "#172B4D"
+linkColor = "#2459D3"
+borderColor = "#DCE3EC"
+dataframeBorderColor = "#E3E8EF"
+dataframeHeaderBackgroundColor = "#F3F6FA"
+dataframeHeaderTextColor = "#52647A"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "6px"
+buttonRadius = "6px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFontSizes = ["28px", "20px", "16px", "15px", "14px", "13px"]
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+baseFontSize = 15
+metricValueFontSize = "28px"
+metricValueFontWeight = 650
+paddingTop = "1.5rem"
+paddingBottom = "2rem"
+redColor = "#BF3030"
+orangeColor = "#A65B00"
+greenColor = "#147D54"
+blueColor = "#2459D3"
+grayColor = "#52647A"
+chartCategoricalColors = ["#2459D3", "#087F78", "#7A5AA6", "#A65B00", "#3E7CB1", "#7D899B"]
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F7FA"

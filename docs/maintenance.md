@@ -7,7 +7,7 @@
 2. Run `python scripts/verify.py` locally (lint, data reproduction, tests, independent check, AI eval). Everything must PASS.
 3. Push and open a pull request. CI (`.github/workflows/ci.yml`) runs lint, data reproduction, all tests and the independent check on Python 3.12 and 3.13.
 4. Merge to `main`. Community Cloud usually redeploys within a few minutes. If the live app still shows the old version, open share.streamlit.io, click ⋮ next to the app and choose **Reboot**.
-5. Open the live URL in a private window and repeat the guided demo (supplier delay → confirm → order 0 → 24 units on HG-001). Optionally run `python scripts/browser_smoke.py https://demand-planning-copilot.streamlit.app`.
+5. Open the live URL in a private window and run the guided example (Try a supplier delay → Extract → Confirm: HG-001 order 0 → 24 units, order value $6,333). Then run `python scripts/browser_smoke.py https://demand-planning-copilot.streamlit.app/ --out smoke-output`; it finds the app inside Community Cloud's iframe, downloads the Excel report and reconciles it. Use `--update-docs` only when you want to refresh the README screenshots.
 
 ## Secrets (Live AI)
 - Location: share.streamlit.io → the app → **Settings → Secrets**. The format is `.streamlit/secrets.toml.example`.
@@ -34,3 +34,9 @@ The recorded answers are keyed by the exact prompt. If you change `ai/prompts/ex
 
 ## Regenerating data
 `python -m dpc.generate` rewrites `data/sample/` deterministically (seed 42). If you change the generator, update the expected values in the tests and docs. The tests pin the demo's key numbers deliberately.
+
+## Rollback
+The last release before the redesign is commit `58399f2` on `main` (tagged `v1.0` in the local clone). To roll back without rewriting history: `git revert` the redesign commits and push, or deploy the old commit by creating a branch from it and pointing the Community Cloud app at that branch (Settings → General). Never force-push `main`.
+
+## Design system
+Colours, type sizes, spacing, status colours and chart encodings live in `src/dpc/theme.py`; `.streamlit/config.toml` mirrors the colour and font tokens for Streamlit's own components. `tests/test_theme.py` checks WCAG AA contrast for every text/background pair, so a palette change that breaks contrast fails CI.

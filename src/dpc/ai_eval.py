@@ -74,13 +74,17 @@ def score(rows_in: list[tuple[dict, ai.ModelReply, ai.GuardResult, ai.ModelPropo
         elif exp != "READY" and g.screen_flags:
             row["stopped_by"] = "screen (before model)"
         rows.append(row)
-    clear = [r for r in rows if r["expected"] == "READY"]
-    amb = [r for r in rows if r["category"] == "ambiguous"]
-    bad = [r for r in rows if r["expected"] == "NO_ACTION"]
+    # A note with no recorded answer (added after a recording run) is reported separately, never scored as a miss.
+    missing = [r["id"] for r in rows if not r["has_model_output"] and not r.get("stopped_by") and "No recorded answer" in " ".join(r["reasons"])]
+    scored = [r for r in rows if r["id"] not in missing]
+    clear = [r for r in scored if r["expected"] == "READY"]
+    amb = [r for r in scored if r["category"] == "ambiguous"]
+    bad = [r for r in scored if r["expected"] == "NO_ACTION"]
     lat = [r["latency_ms"] for r in rows if r["latency_ms"]]
     summary = {
         "prompt_version": ai.PROMPT_VERSION, "source": source, "notes": len(rows),
         "with_model_output": sum(r["has_model_output"] for r in rows),
+        "no_recording": missing,
         "schema_parse_errors": sum(1 for r in rows if r["parse_error"]),
         "clear_exact_field_match": f"{sum(r['outcome_ok'] for r in clear)}/{len(clear)}",
         "ambiguous_select_or_abstain": f"{sum(r['outcome_ok'] for r in amb)}/{len(amb)}",

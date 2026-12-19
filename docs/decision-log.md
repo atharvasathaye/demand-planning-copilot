@@ -36,7 +36,7 @@
 
 | # | Decision | Why |
 |---|---|---|
-| 21 | Guided demo buttons restart from the baseline | Recorded answers are keyed by the exact prompt, which includes the current PO table. Starting from the baseline guarantees the recorded answer applies |
+| 21 | Example messages and the guided example restart from the baseline | Recorded answers are keyed by the exact prompt, which includes the current PO table. Starting from the baseline guarantees the recorded answer applies |
 | 22 | Extracting a proposal focuses the item detail on the affected SKU | The planner sees the current projection for that item before confirming |
 | 23 | `st.cache_resource` holds only read-only objects (loaded data, fitted model results, usage gate, data-free explanation cache). Scenarios live in `st.session_state` | Streamlit shares cached resources across visitors. Tests run parallel sessions and assert that shared objects stay unchanged |
 | 24 | Upload limits: 5 MB per file (server config), 200,000 rows. Validation issues capped at 25 per file and code | A public app must not be exhausted by large uploads, and an error list of thousands of rows is not actionable |
@@ -54,3 +54,30 @@
 14. **CI on Python 3.11 failed** on the first public push: `numpy==2.5.3` requires Python ≥ 3.12. Supported versions are now 3.12+ (README, setup script, `pyproject.toml`, CI matrix 3.12/3.13). Community Cloud runs 3.12.
 15. **Live Gemini run, note N32** ("The patio storage box delivery is running about two weeks late."): Gemini proposed PO-2011 without the note naming it, and the guard blocked the proposal because the evidence held no week number. That was safe but unhelpful. The guard now checks first whether the note names the PO. If not, it returns NEEDS_SELECTION with the model's guess as the only candidate, and the planner must choose. Re-scoring the recorded Gemini answers gives 5/5 ambiguous notes handled. The original live-run file (`results_extract_v3_gemini_live.md`) is kept unchanged as the record of that run.
 16. **Test not hermetic on Windows:** `test_live_mode_without_key_falls_back_visibly` failed on the owner's machine because a real `.streamlit/secrets.toml` existed. Added a `DPC_LIVE_DISABLED=1` switch, which the AppTests set (operators can also use it to force Recorded demo).
+
+## Redesign phase (Dec 2026)
+
+Design research covered public material on enterprise planning and analytics products (Power BI/Fabric, SAP IBP, Kinaxis, Anaplan, o9, Pigment), operational dashboards (Linear, Stripe, Vercel), Nielsen Norman Group guidance on dashboards and progressive disclosure, and WCAG 2.2. The identity, palette, logo and components are original.
+
+| # | Decision | Why |
+|---|---|---|
+| 26 | Five pages in a sidebar workspace (Planning overview, Supplier updates, Forecast performance, Data quality & audit, Methodology) via `st.navigation`; Export and Reset in a header shown on every page | Separates the daily decision (overview) from the AI workflow and the evidence pages; core actions stay visible on phones, where the sidebar collapses |
+| 27 | Design tokens in `theme.py`, mirrored in `.streamlit/config.toml`; contrast checked in tests | One source of truth; Streamlit's own theming does most of the work, so custom CSS stays small and uses only stable `data-testid` attributes and our container keys |
+| 28 | The guided example is a strip on the overview with one primary action ("Try a supplier delay") and a skip option, not a modal tutorial | A first-time visitor can start in one click; experienced users ignore it |
+| 29 | After confirmation the impact panel (before → after, changed values highlighted) is shown first on the Supplier updates page and as a summary on the overview | It is the moment the product proves its value, so it must not sit below the fold |
+| 30 | The proposal table labels each field's provenance: extracted by AI, from PO records, calculated in Python, needs your approval. No confidence scores | Shows exactly what the model contributed. The model gives no calibrated confidence, so showing one would mislead |
+| 31 | KPI changes vs baseline use neutral colours | More purchasing is not good or bad by itself; it can be what prevents a stockout |
+| 32 | Chart encoding: original projection grey dashed with open circles, revised blue with diamonds, recommended order teal with squares (drawn from the week before it arrives), safety stock amber dotted, zero red, backorder area shaded | Series are distinguishable without colour, and lines that coincide before the order arrives no longer hide each other |
+| 33 | Bias chart caps bars at ±40% and labels outliers with their true value | HG-012's +168% bias otherwise flattens every other bar |
+| 34 | Excel: Executive Summary first; business sheet and column names; number formats, filters and status colours; summary figures reconciled after reopening | The workbook must stand on its own for a planner without the app |
+| 35 | Live AI: a notice before any message is sent; explicit consent before PO lines from uploaded files are sent; duplicate submissions of the same message reuse the session's earlier answer; a failed call offers Retry and, only for the exact same message, a clearly labelled recorded answer | Privacy, quota protection and honest provenance |
+| 36 | New unseen evaluation note N33 (PO-2001 delayed one week, a valid change the plan absorbs without new purchasing); unrecorded notes are reported separately in evaluation summaries instead of counted as misses | Adds a case outside the original set without inflating or deflating the recorded scores |
+| 37 | `scripts/browser_smoke.py` locates the Streamlit app in the page or in any iframe (Community Cloud) and waits on Streamlit's status widget instead of fixed sleeps; writes to `smoke-output/` unless `--update-docs` | The previous script only worked locally; production screenshots were overwritten on every run |
+
+## Defects found and fixed in the redesign
+
+17. **Contrast:** the first neutral grey for the baseline series was 2.97:1 on white, below the 3:1 minimum for graphics. Darkened to `#7D899B`; caught by the new contrast test.
+18. **Widget state after a page switch:** switching pages with `st.switch_page` dropped the dataset selection, so the Hand-check guided example would have run on the demo data. Widget values that must survive page changes are now re-assigned at the start of each run; regression test `test_hand_check_numbers` covers it.
+19. **Discard / Clear message raised `StreamlitAPIException`** by editing the message after its widget was drawn. Both now use callbacks; covered by `test_edit_and_discard_never_apply_a_change`.
+20. **Layout at 1024–1280 px with the sidebar open:** KPI cards and header buttons truncated their text. KPI cards now wrap into a second row; header columns rebalanced.
+21. **Explanation dates** were ISO (`2027-01-18`) while the rest of the UI uses `Jan 18`. The facts now use the UI format (the explanation prompt contains no values, so recorded answers still match).

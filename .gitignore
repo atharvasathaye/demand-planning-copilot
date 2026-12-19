@@ -15,3 +15,4 @@ ai/inbox/*
 !.streamlit/secrets.toml.example
 *.xlsx
 .streamlit/*.txt
+smoke-output/

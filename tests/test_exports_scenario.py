@@ -14,7 +14,22 @@ def test_workbook_reconciles(sample_bundle, sample_models, sample_plan):
     res = reconcile(data, frames)
     assert all(r["status"] == "PASS" for r in res), [r for r in res if r["status"] != "PASS"]
     wb = load_workbook(io.BytesIO(data))
-    assert wb.sheetnames == ["Summary", "Forecast", "Projected_Inventory", "Confirmed_Receipts", "Exceptions", "Assumptions", "Validation"]
+    assert wb.sheetnames == ["Executive Summary", "Action Queue", "Inventory Projection", "Forecast", "Confirmed Receipts", "Assumptions",
+                             "Data Checks"]
+    cells = {r[0]: r[1] for r in wb["Executive Summary"].iter_rows(values_only=True) if r and r[0]}
+    assert cells["Recommended order value (USD, not placed)"] == 4845 and cells["Items requiring action (expedite or order)"] == 4
+    assert cells["Replenishment orders"] == 4 and "SYNTHETIC" in wb["Executive Summary"]["A2"].value
+
+
+def test_workbook_summary_shows_change_vs_baseline(sample_bundle, sample_models, sample_plan):
+    plan2 = build_plan(apply_changes(sample_bundle, [MovePO(po_line_id="PO-2011", new_plan_week=6)]), sample_models)
+    frames = build_frames(plan2, sample_models, "sample", sample_bundle.issues_frame(), ["PO-2011: ETA -> week 6"], base_plan=sample_plan)
+    data = to_xlsx(frames)
+    assert all(r["status"] == "PASS" for r in reconcile(data, frames))
+    ws = load_workbook(io.BytesIO(data))["Executive Summary"]
+    rows = {r[0]: r[1:4] for r in ws.iter_rows(values_only=True) if r and r[0]}
+    assert rows["Recommended order value (USD, not placed)"] == (6333, 4845, 1488)
+    assert rows["Items requiring action (expedite or order)"] == (5, 4, 1)
 
 
 def test_formula_like_text_sanitized(sample_bundle, sample_models, sample_plan):

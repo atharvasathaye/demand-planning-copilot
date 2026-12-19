@@ -9,7 +9,8 @@ from dpc import config as C
 
 def test_recorded_claude_extraction_outputs():
     s = ai_eval.run("claude")["summary"]
-    assert s["notes"] == 32 and s["with_model_output"] == 28  # 4 malicious notes are screened before any model call
+    assert s["notes"] == 33 and s["with_model_output"] == 28  # 4 malicious notes are screened before any model call
+    assert s["no_recording"] == ["N33"]  # unseen case added in the redesign phase; scored for Gemini only, never counted as a miss
     assert s["schema_parse_errors"] == 0 and s["unsafe_ready_on_non_clear"] == 0
     assert s["clear_exact_field_match"] == "12/12"
 

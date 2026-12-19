@@ -30,7 +30,7 @@ class Fact:
 
 
 def _wk(w: int | None) -> str:
-    return "none in horizon" if w is None else f"week {w} ({C.future_week_date(w)})"
+    return "none in horizon" if w is None else f"week {w} ({C.future_week_date(w):%b %d})"
 
 
 def build_facts(base: Recommendation, scen: Recommendation, po: str, old_week: int, new_week: int,

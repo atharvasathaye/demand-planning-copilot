@@ -148,6 +148,7 @@ def main() -> int:
 
     fails, checks = [], 0
     for r in rows("Forecast"):
+        r = {"sku": r["SKU"], "plan_week": r["Week"], "forecast_units": r["Forecast (units)"], "method": r["Method"]}
         if r["forecast_units"] is None or r["sku"] not in forecast:
             continue
         checks += 1
@@ -155,12 +156,14 @@ def main() -> int:
             fails.append(f"forecast {r['sku']} W{r['plan_week']}: workbook {r['forecast_units']} vs independent {forecast[r['sku']][int(r['plan_week']) - 1]}")
         if r["method"] != selected[r["sku"]]:
             fails.append(f"method {r['sku']}: workbook {r['method']} vs independent {selected[r['sku']]}")
-    for r in rows("Projected_Inventory"):
+    for r in rows("Inventory Projection"):
+        r = {"sku": r["SKU"], "plan_week": r["Week"], "closing_balance": r["Closing stock (units)"]}
         checks += 1
         e = expect[r["sku"]]["closes"][int(r["plan_week"]) - 1]
         if int(r["closing_balance"]) != e:
             fails.append(f"close {r['sku']} W{r['plan_week']}: workbook {r['closing_balance']} vs independent {e}")
-    for r in rows("Exceptions"):
+    for r in rows("Action Queue"):
+        r = {"sku": r["SKU"], "order_units": r["Order qty (units)"], "order_spend_usd": r["Order value (USD)"]}
         checks += 2
         e = expect[r["sku"]]
         if int(r["order_units"]) != e["order"]:

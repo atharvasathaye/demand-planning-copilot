@@ -18,7 +18,7 @@ ALLOW = [
     "scripts/verify.py", "scripts/independent_check.py", "scripts/browser_smoke.py", "scripts/record_replay.py",
     "scripts/export_public.py", "scripts/setup.ps1", "scripts/demo.ps1", "scripts/verify.ps1",
     "docs/data-dictionary.md", "docs/decision-log.md", "docs/ai-usage.md", "docs/limitations.md", "docs/maintenance.md",
-    "docs/validation-report.md", "docs/test-report.md", "docs/screenshots",
+    "docs/validation-report.md", "docs/test-report.md", "docs/methodology.md", "docs/screenshots",
 ]
 SKIP_PARTS = {"__pycache__", ".pytest_cache", ".ruff_cache"}
 PATTERNS = {
@@ -28,20 +28,23 @@ PATTERNS = {
     "private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     "aws key": r"\bAKIA[0-9A-Z]{16}\b",
     "secret assignment": r"(?i)(api[_-]?key|secret|token|password)\s*=\s*['\"][A-Za-z0-9_\-]{16,}['\"]",
-    "company name": r"(?i)\bketer\b",
-    "former employer": r"(?i)\baccenture\b",
     "job search": r"(?i)\b(recruiter|hiring manager|job application|interview prep|cover letter)\b",
     "local user path": r"(?i)C:\\Users\\|/home/claude|/mnt/user-data|/sessions/",
     "email address": r"[\w.+-]+@(?!example\.(com|invalid)|users\.noreply\.github\.com)[\w-]+\.[\w.]+",
-    "university": r"(?i)\b(purdue|uiuc)\b",
 }
+# Private terms (company, employer, school and personal names) live in a git-ignored file so the public script never
+# contains them. One regex per line; lines starting with # are comments.
+_BLOCK = ROOT / "private" / "blocklist.txt"
+if _BLOCK.exists():
+    for i, line in enumerate(_BLOCK.read_text(encoding="utf-8").splitlines()):
+        if line.strip() and not line.startswith("#"):
+            PATTERNS[f"private term {i}"] = "(?i)" + line.strip()
 # Allowed occurrences (synthetic test fixtures that intentionally contain these strings), per path and pattern.
 ALLOWED_HITS = {
     ("tests/test_ai.py", "email address"), ("tests/test_ai.py", "local user path"), ("tests/test_ai.py", "secret assignment"),
     ("ai/eval/notes.jsonl", "local user path"), ("ai/eval/raw/extract_v1_claude_outputs.json", "local user path"),
     ("ai/eval/raw/extract_v2_claude_outputs.json", "local user path"), ("ai/eval/raw/extract_v3_claude_outputs.json", "local user path"),
-    ("scripts/export_public.py", "company name"), ("scripts/export_public.py", "former employer"), ("scripts/export_public.py", "job search"),
-    ("scripts/export_public.py", "local user path"), ("scripts/export_public.py", "university"), ("scripts/export_public.py", "email address"),
+    ("scripts/export_public.py", "job search"), ("scripts/export_public.py", "local user path"), ("scripts/export_public.py", "email address"),
     (".streamlit/secrets.toml.example", "secret assignment"),
 }
 

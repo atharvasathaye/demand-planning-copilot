@@ -87,3 +87,31 @@ Confirmed lines with an ETA before the planning date are **overdue**. They are f
 | Stockout weeks in history | HG-001, HG-003, HG-006, HG-009 |
 | Data gaps | HG-010 missing row (2025-09-15); HG-006 blank demand (2026-04-13); HG-012 no snapshot |
 | Inbound edge cases | PO-2002 + PO-2003 same week (aggregated), PO-2005 canceled, PO-2006 received, PO-2007 unconfirmed, PO-2008 overdue, PO-2009 beyond horizon |
+
+## Excel export (`replenishment_plan_synthetic.xlsx`)
+
+| Sheet | Contents |
+|---|---|
+| Executive Summary | Planning week, dataset, scenario, exception counts, purchasing totals (with baseline and change when a scenario is active), forecast accuracy, highest-priority actions, limitations, and a synthetic-data notice |
+| Action Queue | One row per SKU, most urgent first; status colour-coded |
+| Inventory Projection | One row per SKU and week |
+| Forecast | One row per SKU and week, with method and promotion lift |
+| Confirmed Receipts | Confirmed inbound units per SKU and week |
+| Assumptions | Every rule and status definition used by the calculation |
+| Data Checks | Pipeline checks, input findings and per-SKU forecast accuracy |
+
+Data sheets have one frozen, filterable header row. Column names map to engine fields as follows:
+
+**Action Queue:** `sku` → SKU; `product` → Product; `category` → Category; `action` → Action; `order_units` → Order qty (units); `order_spend_usd` → Order value (USD); `first_stockout_week` → Runs out (week); `first_safety_breach_week` → Below safety (week); `peak_backlog_units` → Backorder risk before arrival (units); `peak_backlog_horizon_units` → Backorder risk, 8 weeks no order (units); `lead_weeks` → Lead time (weeks); `arrival_week` → Order arrives (week); `close_at_arrival` → Projected stock at arrival (units); `safety_units` → Safety stock (units); `case_pack` → Case pack; `raw_need_units` → Need before rounding (units); `reason` → Calculation; `notes` → Notes
+
+**Inventory Projection:** `sku` → SKU; `plan_week` → Week; `week` → Week starting; `opening_balance` → Opening stock (units); `confirmed_receipts` → Confirmed receipts (units); `forecast_units` → Forecast (units); `closing_balance` → Closing stock (units); `projected_backlog` → Projected backorder (units); `below_safety` → Below safety stock; `proposed_order_receipt` → Recommended order receipt (units); `closing_with_order` → Closing stock with order (units)
+
+**Forecast:** `sku` → SKU; `plan_week` → Week; `week` → Week starting; `method` → Method; `baseline` → Baseline (units); `lift_pct` → Promotion lift (%); `forecast_units` → Forecast (units)
+
+**Confirmed Receipts:** `sku` → SKU; `plan_week` → Week; `receipt_units` → Receipt (units); `po_lines` → PO lines
+
+**Assumptions:** `topic` → Topic; `assumption` → Assumption
+
+**Data Checks:** `check` → Check; `status` → Result; `detail` → Detail
+
+Text cells that start with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'` so Excel never evaluates them. Every generated workbook is reopened and reconciled (sheet structure, row counts, column totals, summary figures, no formula-like text).

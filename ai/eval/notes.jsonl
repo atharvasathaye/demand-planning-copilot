@@ -30,3 +30,4 @@
 {"id": "N30", "category": "invalid", "dataset": "sample", "note": "PO-2007 will arrive in week 3.", "expect_state": "NO_ACTION"}
 {"id": "N31", "category": "normal", "dataset": "sample", "note": "Under-bed tote PO-2002 will be short-shipped: 60 of 120 units, still arriving week 2.", "expect_state": "READY", "expect": {"po_line_id": "PO-2002", "new_week": 2, "new_qty": 60}}
 {"id": "N32", "category": "ambiguous", "dataset": "sample", "note": "The patio storage box delivery is running about two weeks late.", "expect_state": "NEEDS_SELECTION"}
+{"id": "N33", "category": "normal", "dataset": "sample", "note": "Hi, the stackable bin shipment on PO-2001 has slipped a week: it will now arrive in week 5 instead of week 4. Same 240 units.", "expect_state": "READY", "expect": {"po_line_id": "PO-2001", "new_week": 5, "new_qty": 240}, "added": "2026-12-19 unseen case for the redesign phase"}

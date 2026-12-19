@@ -1,6 +1,6 @@
 # Test report
 
-Generated 2026-12-18 22:52 UTC by `python scripts/verify.py`.
+Generated 2026-12-19 03:01 UTC by `python scripts/verify.py`.
 
 ## Versions
 
@@ -40,7 +40,7 @@ All checks passed!
 
 ### regenerate data with seed 42 into temp dir
 
-`./.venv/bin/python -m dpc.generate --out /tmp/tmp4mhabxdj` → exit 0
+`./.venv/bin/python -m dpc.generate --out /tmp/tmpc6ara7kf` → exit 0
 
 ```
 sku.csv: 12 rows
@@ -63,10 +63,10 @@ differences: none
 `./.venv/bin/python -m pytest -q -p no:cacheprovider -rs` → exit 0
 
 ```
-........................................................................ [ 43%]
-........................................................................ [ 86%]
-......................                                                   [100%]
-166 passed in 19.95s
+........................................................................ [ 40%]
+........................................................................ [ 81%]
+.................................                                        [100%]
+177 passed in 19.82s
 ```
 
 ### independent re-implementation vs exported workbook
@@ -85,8 +85,11 @@ Independent check: 192/192 values match
 {
   "prompt_version": "extract_v3",
   "source": "claude",
-  "notes": 32,
+  "notes": 33,
   "with_model_output": 28,
+  "no_recording": [
+    "N33"
+  ],
   "schema_parse_errors": 0,
   "clear_exact_field_match": "12/12",
   "ambiguous_select_or_abstain": "5/5",

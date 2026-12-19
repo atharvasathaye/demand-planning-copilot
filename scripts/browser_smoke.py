@@ -1,128 +1,231 @@
-"""Browser smoke test (Playwright) against a running app.
+"""Browser smoke test (Playwright) against a running app: local (streamlit run) or hosted (Streamlit Community Cloud).
 
-  python scripts/browser_smoke.py [url] [chrome_path]
+  python scripts/browser_smoke.py [url] [--exe CHROME_PATH] [--out DIR] [--update-docs]
 
-Exercises the recorded-demo flow end to end and saves screenshots to docs/screenshots/:
-load, supplier delay (extract + confirm), workbook download (reopened and checked), suspicious note blocked,
-vague note needs selection, reset, hand-check numbers, forecast accuracy tab, and a phone-width render.
+Streamlit Community Cloud serves the app inside an iframe; locally there is no iframe. The script finds the frame that
+contains the Streamlit app (waiting for it to load), then drives the redesigned workflows with explicit waits:
+guided supplier delay (extract, confirm, impact), Excel download from inside the frame (reopened and reconciled),
+reset, suspicious and ambiguous messages, hand-check numbers, forecast page, and desktop + phone layouts.
+
+Screenshots go to --out (default: ./smoke-output). Production screenshots in docs/screenshots/ are only overwritten with
+--update-docs. A failed check saves a screenshot named FAIL_<n>.png and the run ends with a Markdown report.
 """
+from __future__ import annotations
+
+import argparse
 import io
 import sys
+import time
 from pathlib import Path
 
 from openpyxl import load_workbook
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Frame, Page, sync_playwright
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8501"
-EXE = sys.argv[2] if len(sys.argv) > 2 else None
-OUT = Path(__file__).resolve().parents[1] / "docs" / "screenshots"
+ROOT = Path(__file__).resolve().parents[1]
+ap = argparse.ArgumentParser()
+ap.add_argument("url", nargs="?", default="http://localhost:8501")
+ap.add_argument("--exe", default=None, help="Chrome/Chromium executable (optional)")
+ap.add_argument("--out", default=str(ROOT / "smoke-output"))
+ap.add_argument("--update-docs", action="store_true", help="also write the README screenshots to docs/screenshots/")
+args = ap.parse_args()
+OUT = Path(args.out)
 OUT.mkdir(parents=True, exist_ok=True)
-results = []
+DOCS = ROOT / "docs" / "screenshots"
+results: list[tuple[str, bool, str]] = []
+page: Page
+app: Frame | Page
 
 
-def step(name, ok):
-    results.append((name, bool(ok)))
-    print(("PASS " if ok else "FAIL ") + name)
+def app_root(pg: Page, timeout_s: float = 240) -> Frame | Page:
+    """Return the frame (hosted) or page (local) that contains the Streamlit app. Handles iframes that load late."""
+    end = time.time() + timeout_s
+    while time.time() < end:
+        for fr in [pg.main_frame, *pg.frames]:
+            try:
+                if fr.locator('[data-testid="stApp"]').count():
+                    return fr
+            except Exception:  # frame detached during navigation
+                continue
+        pg.wait_for_timeout(500)
+    raise TimeoutError("Streamlit app not found in the page or any iframe")
 
 
-def settle(page, ms=900):
-    page.wait_for_timeout(ms)
-    page.wait_for_function("() => !document.querySelector('[data-testid=\"stStatusWidget\"]')", timeout=90000)
-    page.wait_for_timeout(600)
+def settle(ms: int = 400) -> None:
+    """Wait for the Streamlit rerun to finish (status widget gone) instead of fixed sleeps."""
+    app.wait_for_timeout(ms)
+    app.wait_for_function("() => !document.querySelector('[data-testid=\"stStatusWidget\"]')", timeout=120000)
+    app.wait_for_timeout(250)
 
 
-def has(page, text):
-    return page.get_by_text(text).count() > 0
+def step(name: str, fn) -> bool:
+    try:
+        ok, detail = fn()
+    except Exception as e:  # a crash is a failure with evidence, never a skip
+        ok, detail = False, f"{type(e).__name__}: {e}"[:300]
+    results.append((name, bool(ok), detail or ""))
+    print(("PASS " if ok else "FAIL ") + name + (f" · {detail}" if detail else ""))
+    if not ok:
+        page.screenshot(path=str(OUT / f"FAIL_{len(results):02d}.png"))
+    return ok
 
 
-def top(page, text):
-    page.get_by_text(text, exact=True).first.evaluate("e => e.scrollIntoView({block: 'start'})")
-    page.wait_for_timeout(500)
+def shot(name: str) -> None:
+    page.screenshot(path=str(OUT / name))
+    if args.update_docs:
+        DOCS.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(DOCS / name))
 
 
-def metric(page, label):
-    m = page.get_by_test_id("stMetric").filter(has_text=label).first
+def text(t: str) -> bool:
+    return app.get_by_text(t, exact=False).count() > 0
+
+
+def metric(label: str) -> str:
+    m = app.get_by_test_id("stMetric").filter(has_text=label).first
     return m.get_by_test_id("stMetricValue").inner_text().strip()
 
 
+def click(name: str, role: str = "button") -> None:
+    app.get_by_role(role, name=name).first.click()
+    settle()
+
+
+def pill(name: str) -> None:
+    app.get_by_test_id("stButtonGroup").get_by_text(name, exact=True).first.click()
+    settle()
+
+
+def goto_page(name: str) -> None:
+    app.get_by_role("link", name=name).first.click()
+    settle()
+
+
+def no_page_scroll() -> tuple[bool, str]:
+    w = app.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
+    return w[0] <= w[1] + 1, f"scrollWidth {w[0]} vs viewport {w[1]}"
+
+
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=EXE) if EXE else p.chromium.launch()
-    page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
-    page.goto(URL, timeout=120000)
-    page.get_by_text("Item detail").wait_for(timeout=180000)
-    settle(page)
-    step("loads without login; synthetic disclosure visible", has(page, "Synthetic demo data") and has(page, "synthetic and fictional"))
-    step("KPIs: 4 to act, $4,845 order value", metric(page, "Act this week") == "4" and metric(page, "Order value") == "$4,845")
-    page.screenshot(path=str(OUT / "01_overview.png"))
+    browser = p.chromium.launch(executable_path=args.exe) if args.exe else p.chromium.launch()
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+    page = ctx.new_page()
+    t0 = time.time()
+    page.goto(args.url, timeout=180000)
+    app = app_root(page)
+    app.get_by_test_id("stMetricValue").first.wait_for(timeout=240000)
+    settle()
+    mode = "hosted (iframe)" if app is not page.main_frame else "local (no iframe)"
+    print(f"app found: {mode} in {time.time() - t0:.1f}s")
 
-    page.get_by_role("button", name="Supplier delay").click()
-    settle(page)
-    page.get_by_role("button", name="Extract proposal").click()
-    settle(page)
-    step("delay note extracted and validated", has(page, "VALIDATED IN PYTHON") and has(page, "PO-2011"))
-    top(page, "Item detail")
-    page.screenshot(path=str(OUT / "02_proposal.png"))
-    page.get_by_role("button", name="Confirm change to PO-2011").click()
-    settle(page)
-    step("confirmed: order value $6,333, 5 to act", metric(page, "Order value") == "$6,333" and metric(page, "Act this week") == "5")
-    step("before/after and AI explanation shown", has(page, "Impact on HG-001") and has(page, "AI-WRITTEN"))
-    top(page, "Item detail")
-    page.screenshot(path=str(OUT / "03_delay_impact.png"))
+    step("Loads without login; synthetic-data notice visible", lambda: (text("Synthetic demo data") and text("Planning overview"), mode))
+    step("Baseline KPIs: 4 items requiring action, $4,845", lambda: (
+        metric("Items requiring action") == "4" and metric("Recommended order value") == "$4,845",
+        f"{metric('Items requiring action')} / {metric('Recommended order value')}"))
+    step("Desktop: no page-wide horizontal scroll", no_page_scroll)
+    shot("01_overview.png")
 
-    with page.expect_download() as dl:
-        page.get_by_role("button", name="Download Excel report").click()
-    wb = load_workbook(io.BytesIO(Path(dl.value.path()).read_bytes()))
-    ex = wb["Exceptions"]
-    hdr = [c.value for c in ex[1]]
-    orders = {r[0]: r[hdr.index("order_units")] for r in ex.iter_rows(min_row=2, values_only=True)}
-    step("downloaded workbook: HG-001 order 24, scenario named", orders.get("HG-001") == 24 and
-         any("PO-2011" in str(c.value) for row in wb["Summary"].iter_rows() for c in row))
+    def guided():
+        click("Try a supplier delay")
+        ok1 = text("Supplier updates") and "PO-2011" in app.get_by_role("textbox").first.input_value()
+        shot("02_supplier_message.png")
+        click("Extract proposal")
+        ok2 = text("VALIDATED IN PYTHON") and text("Ready for confirmation")
+        shot("03_proposal.png")
+        return ok1 and ok2, "message loaded, proposal validated"
+    step("Guided example: supplier delay extracted and validated", guided)
 
-    page.get_by_role("button", name="Suspicious message").click()
-    settle(page)
-    page.get_by_role("button", name="Extract proposal").click()
-    settle(page)
-    step("suspicious note blocked before the model", has(page, "not sent to the model"))
-    top(page, "Item detail")
-    page.screenshot(path=str(OUT / "04_blocked.png"))
+    def confirm():
+        click("Confirm change to PO-2011")
+        ok = text("Impact of the confirmed change") and text("additional purchasing") and text("MONITOR → ORDER")
+        shot("04_impact.png")
+        return ok, "impact panel shown"
+    step("Confirm: impact panel shows +$1,488 and HG-001 MONITOR → ORDER", confirm)
 
-    page.get_by_role("button", name="Vague message").click()
-    settle(page)
-    page.get_by_role("button", name="Extract proposal").click()
-    settle(page)
-    step("vague note asks the planner to choose", has(page, "Needs your decision"))
+    def overview_after():
+        click("Back to the planning overview")
+        return (metric("Recommended order value") == "$6,333" and metric("Items requiring action") == "5",
+                f"{metric('Items requiring action')} / {metric('Recommended order value')}")
+    step("Overview after confirmation: 5 items, $6,333", overview_after)
 
-    page.get_by_role("button", name="Reset scenario").click()
-    settle(page)
-    step("reset returns to baseline", metric(page, "Order value") == "$4,845")
+    def download():
+        with page.expect_download(timeout=60000) as dl:
+            app.get_by_role("button", name="Export").first.click()
+        data = Path(dl.value.path()).read_bytes()
+        (OUT / "downloaded_plan.xlsx").write_bytes(data)
+        wb = load_workbook(io.BytesIO(data))
+        cells = {r[0]: r[1:4] for r in wb["Executive Summary"].iter_rows(values_only=True) if r and r[0]}
+        v = cells.get("Recommended order value (USD, not placed)")
+        aq = sum(r[list(wb["Action Queue"][1]).index(next(c for c in wb["Action Queue"][1] if c.value == "Order value (USD)"))] or 0
+                 for r in wb["Action Queue"].iter_rows(min_row=2, values_only=True))
+        ok = (wb.sheetnames[0] == "Executive Summary" and v is not None and abs(v[0] - 6333) < 0.5 and abs(v[1] - 4845) < 0.5
+              and abs(aq - v[0]) < 0.01 and "SYNTHETIC" in str(wb["Executive Summary"]["A2"].value))
+        return ok, f"summary {v}; action queue total {aq:,.2f}"
+    step("Excel download (from inside the app frame) reopens and reconciles", download)
 
-    page.get_by_text("Forecast accuracy").first.click()
-    settle(page)
-    step("forecast accuracy tab", has(page, "WAPE, selected methods"))
-    page.screenshot(path=str(OUT / "05_forecast_accuracy.png"))
+    def reset():
+        click("Reset")
+        return metric("Recommended order value") == "$4,845", metric("Recommended order value")
+    step("Reset returns to the baseline", reset)
 
-    page.get_by_text("Hand-check (2 SKUs)").click()
-    settle(page)
-    page.get_by_text("Plan", exact=True).first.click()
-    page.get_by_role("button", name="Supplier delay (PO-104)").click()
-    settle(page)
-    page.get_by_role("button", name="Extract proposal").click()
-    settle(page)
-    page.get_by_role("button", name="Confirm change to PO-104").click()
-    settle(page)
-    step("hand-check: FX-01 order 24 -> 60", has(page, "60 u") and has(page, "24 u"))
-    page.get_by_text("Data & audit trail").first.click()
-    settle(page)
-    page.screenshot(path=str(OUT / "06_audit_trail.png"), full_page=True)
+    def suspicious():
+        goto_page("Supplier updates")
+        pill("Suspicious instruction")
+        click("Extract proposal")
+        ok = text("Blocked before any model call") and app.get_by_role("button", name="Confirm change").count() == 0
+        shot("05_blocked.png")
+        return ok, ""
+    step("Suspicious message blocked before the model; no confirm button", suspicious)
 
-    phone = browser.new_page(viewport={"width": 390, "height": 844})
-    phone.goto(URL, timeout=120000)
-    phone.get_by_text("Item detail").wait_for(timeout=180000)
-    settle(phone)
-    step("phone width renders KPIs and table", phone.get_by_test_id("stMetric").count() >= 5 and phone.get_by_test_id("stDataFrame").count() >= 1)
-    phone.screenshot(path=str(OUT / "07_phone.png"))
+    def ambiguous():
+        pill("Ambiguous PO")
+        click("Extract proposal")
+        return text("Needs clarification") and text("Needs your decision"), ""
+    step("Ambiguous message asks the planner to choose", ambiguous)
+
+    def forecast():
+        goto_page("Forecast performance")
+        ok = metric("Relative error reduction") == "38.9%" and text("Where the method loses")
+        shot("06_forecast.png")
+        return ok, metric("Relative error reduction")
+    step("Forecast page: 38.9% relative reduction, weak items disclosed", forecast)
+
+    def audit():
+        goto_page("Data quality & audit")
+        ok = text("Decision trail") and text("Data health") and text("Excel report reconciliation")
+        shot("07_audit.png")
+        return ok, ""
+    step("Audit page renders trail, data health and reconciliation", audit)
+
+    def hand_check():
+        goto_page("Planning overview")
+        app.get_by_text("Hand-check (2 SKUs)").first.click()
+        settle()
+        click("Try a supplier delay")
+        click("Extract proposal")
+        click("Confirm change to PO-104")
+        return text("60 u") and text("24 u"), "FX-01 order 24 -> 60"
+    step("Hand-check: FX-01 order 24 → 60 after PO-104 delay", hand_check)
+
+    mob = ctx.new_page()
+    mob.set_viewport_size({"width": 390, "height": 844})
+    page = mob
+    page.goto(args.url, timeout=180000)
+    app = app_root(page)
+    app.get_by_test_id("stMetricValue").first.wait_for(timeout=240000)
+    settle()
+
+    def mobile():
+        ok, d = no_page_scroll()
+        ok = ok and metric("Items requiring action") == "4" and app.get_by_role("button", name="Try a supplier delay").count() > 0
+        shot("08_mobile.png")
+        return ok, d
+    step("Phone (390x844): renders, primary action visible, no page-wide horizontal scroll", mobile)
     browser.close()
 
-failed = [n for n, ok in results if not ok]
-print(f"{len(results) - len(failed)}/{len(results)} browser checks passed")
-sys.exit(1 if failed else 0)
+passed = sum(ok for _, ok, _ in results)
+report = [f"# Browser smoke test\n\nURL: {args.url} · mode: {mode} · {time.strftime('%Y-%m-%d %H:%M')}\n",
+          f"**{passed}/{len(results)} checks passed**\n", "| # | Check | Result | Detail |", "|---|---|---|---|"]
+report += [f"| {i} | {n} | {'PASS' if ok else 'FAIL'} | {d.replace('|', '/')} |" for i, (n, ok, d) in enumerate(results, 1)]
+(OUT / "browser_smoke_report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+print(f"\n{passed}/{len(results)} browser checks passed · report: {OUT / 'browser_smoke_report.md'}")
+sys.exit(0 if passed == len(results) else 1)

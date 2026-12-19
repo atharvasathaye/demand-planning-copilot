@@ -21,7 +21,7 @@ The model has two narrow jobs. Python stays the authority for every number and e
 ### b) Plain-language explanation of the impact
 The model receives only fact **descriptions** and directions, never values. It writes sentences with placeholders such as `{F_ORDER_SCEN}`, and Python substitutes the computed values. The text is rejected, and standard text shown instead, if it contains any bare digit, currency or percent sign, unknown placeholder, mismatched fact list, savings or accuracy claim, or a direction word that contradicts the computed change. Because the prompt contains no data, a validated live explanation can be cached and shared safely.
 
-The per-item "why" paragraph in the Plan tab does **not** use AI. It is a deterministic template (`dpc.narrative`).
+The per-item "why" paragraph on the Planning overview does **not** use AI. It is a deterministic template (`dpc.narrative`).
 
 ## Modes and labels
 

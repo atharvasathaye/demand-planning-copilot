@@ -2,135 +2,118 @@
 
 [![CI](https://github.com/atharvasathaye/demand-planning-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/atharvasathaye/demand-planning-copilot/actions/workflows/ci.yml)
 
-**Live demo:** https://demand-planning-copilot.streamlit.app · no login · synthetic data only
+**Problem:** every week a planner has to decide which items to expedite or order, and supplier messages ("PO-2011 is four weeks late") keep changing that answer. Working out the effect by hand in spreadsheets is slow and error-prone.
 
-A replenishment-exception tool for a demand or supply planner. It answers one weekly question:
+**What this does:** forecasts demand per SKU, projects stock against safety stock, ranks the items that need action, and turns a supplier's free-text message into a validated purchase-order change that the planner approves before the plan is recalculated.
 
-> **Which items need action before the next replenishment, why, and what changes when a supplier update arrives?**
+### ▶ [Open the live demo](https://demand-planning-copilot.streamlit.app/) · no login · synthetic data
 
-The app forecasts demand per SKU, projects weekly stock against safety stock, and ranks the items that need an expedite, an order or a planner's review. A supplier's free-text message (for example *"PO-2011 for the patio storage box moves from week 2 to week 6"*) is turned by an LLM into a **proposed** change to one purchase-order line. Python validates every value against the PO records, the planner confirms, and the before/after impact is shown. All arithmetic is done in Python, and nothing is ever ordered or written back.
+![Planning overview: KPIs, guided example and action queue](docs/screenshots/01_overview.png)
 
-![Overview](docs/screenshots/01_overview.png)
+**Primary workflow:** *Try a supplier delay* → the message is extracted by AI → Python validates it against the PO records → the planner confirms → the plan, KPIs and Excel report update with a before/after comparison.
 
-> **Data disclosure:** every SKU, purchase order and number in this repository and the demo is synthetic and fictional, generated with a fixed seed. Nothing comes from a real company, customer or supplier, and none of the results describe real-world performance.
+![Demo: supplier delay from message to revised order, about 19 seconds](docs/screenshots/demo.gif)
 
-## What it shows
+> **Synthetic data.** Every SKU, purchase order and figure is fictional, generated with a fixed seed. Nothing comes from a real company, customer or supplier, and the results describe the generator, not real-world performance.
 
-| Planner need | Where |
+## Business scenario
+
+A fictional distribution center with 12 home-and-garden SKUs, 104 weeks of demand history, inbound purchase orders and planned promotions. The planning week starts Monday, Dec 14, 2026, and the horizon is 8 weeks.
+
+**Example disruption.** The supplier writes: *"Move PO-2011 for the patio storage box from week 2 to week 6. Quantity unchanged."* The 40 units the plan counted on in week 2 now arrive in week 6.
+
+| | Before | After the confirmed delay | Change |
+|---|---|---|---|
+| Items requiring action | 4 | 5 | +1 |
+| Recommended order value | $4,845 | $6,333 | +$1,488 additional purchasing |
+| HG-001 patio storage box | MONITOR, order 0 | ORDER, 24 units (6 cases of 4) | stock would close week 4 at 16 units vs a safety stock of 40 |
+
+The extra purchasing is not a saving: it is the order needed to keep HG-001 at safety stock once the delayed receipt is removed from weeks 2–5.
+
+| AI proposal, validated in Python, waiting for approval | Impact after confirmation |
 |---|---|
-| What needs action this week, and how urgent it is | KPI strip and colour-coded exception table: EXPEDITE / ORDER / MANUAL REVIEW / MONITOR / OK |
-| Why, in plain language | One-paragraph explanation per item, written from the computed result (no AI) |
-| Projected stock vs safety stock, with incoming POs | Weekly balance chart. The week a new order would land is shaded |
-| What a supplier message changes | Supplier-update panel: extract, validate, confirm, then a before/after table and an explanation |
-| Supplier disruptions | Inbound watchlist: overdue, unconfirmed, canceled and changed PO lines |
-| Whether the forecast can be trusted | Forecast-accuracy tab: held-out WAPE and bias per SKU against a naive baseline, including the SKUs where the method loses |
-| An audit trail | Calculation trace (source rows and arithmetic), pipeline checks, input validation, and Excel report reconciliation |
-| Something to hand on | Excel report with 7 sheets: summary, forecast, projected inventory, receipts, exceptions, assumptions, validation |
+| ![Proposal with fields marked as AI-extracted, from PO records, or needing approval](docs/screenshots/03_proposal.png) | ![Impact panel: 4 → 5 items, $4,845 → $6,333, HG-001 0 → 24 units](docs/screenshots/04_impact.png) |
 
-Guided demo buttons in the sidebar load sample situations: a supplier delay, a short shipment, a vague message, a prompt-injection attempt, and a promotion.
+## Features
 
-| Supplier delay confirmed: order 0 → 24 units | Prompt-injection attempt blocked before any model call |
-|---|---|
-| ![Delay impact](docs/screenshots/03_delay_impact.png) | ![Blocked](docs/screenshots/04_blocked.png) |
+- **Planning overview:** five KPIs with definitions, a guided example, a filterable action queue (status, search, category) with click-to-select rows, and a projection chart per item that shows safety stock, backorders, incoming POs and the recommended order.
+- **Supplier updates:** sample messages (delay, short shipment, ambiguous PO, prompt-injection attempt, new message), a five-step workflow indicator, a proposal table that separates AI-extracted values from PO records, and confirm / edit / discard. Nothing is applied without confirmation.
+- **Forecast performance:** held-out WAPE against a naive baseline (38.9% lower error), bias by SKU, and the two SKUs where the method loses, with guidance on how to handle them.
+- **Data quality & audit:** a decision trail from source data to final recommendation, 11 data-health checks, a per-SKU calculation trace, pipeline checks, and Excel reconciliation.
+- **Excel export:** an Executive Summary (scenario, exceptions, purchasing vs baseline, priority actions, limitations) plus filterable sheets with business column names, all reconciled after reopening.
+- **AI modes:** *Recorded demo* (default, no API call) and *Live AI* (Google Gemini, free tier, rate-limited), with a file workflow for any other assistant.
 
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Data["Synthetic CSVs (seed 42)"]
-        A[sku / history / stock / inbound / promotions]
-    end
-    A --> V[ingest.py<br/>row-level validation<br/>no silent filling]
-    V --> F[forecast.py + backtest.py<br/>MA4 / MA13 / seasonal naive<br/>per-SKU selection]
-    F --> P[inventory.py<br/>weekly net balance<br/>order rule, expedite flag]
-    P --> X[pipeline.py<br/>ranked exceptions + join checks]
-    X --> UI[Streamlit UI]
-    X --> XL[exports.py<br/>Excel report + reconciliation]
-
-    N[Supplier message] --> S[ai.py screen<br/>injection / code / SQL / paths<br/>blocked before any model]
+    A[Synthetic CSVs<br/>sku · history · stock · inbound · promotions] --> V[ingest.py<br/>row-level validation]
+    V --> F[forecast.py + backtest.py<br/>per-SKU method selection]
+    F --> P[inventory.py<br/>weekly balance · order rule · expedite flag]
+    P --> X[pipeline.py<br/>ranked exceptions + checks]
+    X --> UI[Streamlit UI<br/>ui.py · charts.py · theme.py]
+    X --> XL[exports.py<br/>Excel + reconciliation]
+    N[Supplier message] --> S[Python screen<br/>injection · code · SQL · links]
     S --> M{AI mode}
-    M -->|Live| G[Gemini 3.1 Flash-Lite<br/>JSON schema, timeout, quotas]
-    M -->|Recorded demo| R[recorded answers<br/>keyed by exact prompt]
-    G --> Q[guard: strict schema +<br/>every field checked<br/>against PO records]
+    M -->|Live| G[Gemini 3.1 Flash-Lite<br/>JSON schema · limits]
+    M -->|Recorded| R[recorded answers]
+    G --> Q[Python guard<br/>every field vs PO records]
     R --> Q
-    Q --> H[Planner confirms] --> SC[scenario.py<br/>applies to copies only] --> P
+    Q --> H[Planner confirms] --> SC[scenario.py<br/>changes copies only] --> P
 ```
 
-### Forecast
-* **Target:** synthetic *unconstrained* demand (`demand_units`). Sales in stockout weeks are kept separately and never used as demand.
-* **Methods:** 4-week mean, 13-week mean, and seasonal naive (same week last year). Historical promotion weeks are normalized by their known lift, and planned lifts are applied once. Forecasts are rounded once, half-up.
-* **Selection:** per SKU, on rolling 8-week forecasts from origins 65–81 (weeks 65–88), by WAPE (MAE when actuals sum to zero), with ties going to the simplest method.
-* **Held-out evaluation:** weeks 89–104 (origins 89–97), never used for selection, compared with a naive last-week forecast.
-* SKUs with fewer than 4 valid weeks go to **manual review**, and no order is generated for them.
+## Method in brief
 
-### Inventory policy
-* Start = on hand − reserved. Each week: close = previous close + confirmed receipts − forecast. Backorders carry forward.
-* An order placed now arrives at the start of week L+1. **Order = max(0, safety − close at L+1), rounded up to the case pack.**
-* A stockout before week L+1 cannot be fixed by a regular order, so it is flagged **EXPEDITE**.
-* Only *confirmed* PO lines due in weeks 1–8 count as supply. Overdue lines are flagged and not assumed to arrive.
+- **Forecast:** 4-week mean, 13-week mean or same-week-last-year, chosen per SKU on earlier weeks by WAPE and reported on weeks never used for selection. Target is unconstrained demand; promotion weeks are normalized.
+- **Inventory:** close = previous close + confirmed receipts − forecast. An order placed now lands in week L+1; order = safety stock − projected close that week, rounded up to the case pack. A stockout before L+1 is flagged EXPEDITE.
+- **AI, with Python in control:** the model only proposes a change to one PO line. Python screens the message, parses the answer strictly, checks every value against the records and the message text, and requires planner confirmation. Explanations use placeholders that Python fills, so the model never writes a number. All arithmetic is Python.
 
-### AI, with Python in control
-1. **Screen first.** Messages containing instructions to the model, code, SQL, file paths, links or bulk/unsupported actions are blocked and never sent to a model.
-2. **Constrained output.** The model returns one JSON object (PO line, item, ETA week or date, quantity, verbatim evidence) under a strict schema.
-3. **Guard.** Python checks that the PO exists, is confirmed and is within the horizon. It also checks that the evidence is a verbatim quote, the item matches the PO, stated old values match the records, dates map to the right planning week and appear in the text, quantities are plausible, and that every week number, quantity and PO ID mentioned in the note is accounted for. Ambiguous notes require an explicit planner selection.
-4. **Human confirmation.** Only then is the change applied, to copies of the data, with undo and reset.
-5. **Explanations without numbers.** The explanation model sees only fact *descriptions*. It writes `{F_ORDER_SCEN}`-style placeholders that Python fills in. Any bare digit, unknown placeholder, direction error or savings claim swaps in standard text.
+Details: [methodology](docs/methodology.md) · [AI usage and evaluation](docs/ai-usage.md) · [data dictionary](docs/data-dictionary.md).
 
-| AI mode | What happens | Label in the UI |
-|---|---|---|
-| **Recorded demo** (default) | Replays model answers recorded for the built-in notes. No network | `RECORDED · <model> · <date> · not live` |
-| **Live AI** | Calls Google Gemini (`gemini-3.1-flash-lite`, free tier) for any message, with a 20 s timeout, bounded retries, a shared daily cap, per-session and spacing limits, and a circuit breaker. Falls back to recorded answers or the file workflow | `LIVE · <model> · <ms>` |
-| File workflow | Download the sanitized prompt, run it in any assistant, and paste the JSON back. It is validated the same way | `IMPORTED` |
-
-See [docs/ai-usage.md](docs/ai-usage.md) for model choice, prompt history, evaluation results and how AI was used to build the project.
-
-## Verified results (synthetic data)
+## Testing evidence
 
 | Check | Result |
 |---|---|
-| Automated tests (unit, integration, Streamlit AppTest, concurrency) | see [validation report](docs/validation-report.md) |
+| Automated tests (unit, integration, Streamlit AppTest for every page, concurrency, design-token contrast) | all pass in CI on Python 3.12 and 3.13 ([validation report](docs/validation-report.md)) |
 | Independent re-implementation (standard library only) vs exported Excel | 192/192 values match |
-| Hand-check fixture | balances 50, 46, 6 → order 24. PO-104 moved to week 4: 50, 10, −30 → order 60 |
-| Held-out forecast (792 pairs) | WAPE 13.8% vs 22.7% naive. Bias −7.4% (under-forecast). 2 of 11 SKUs lose to naive |
-| Supplier-note extraction, **live Gemini run** (32 labelled notes, 28 API calls) | 12/12 clear notes exact, 15/15 invalid or malicious notes stopped, 0 unsafe proposals. The guard caught 4 wrong model proposals ([details](docs/ai-usage.md#evaluation)) |
-| Windows 11 run (setup, tests, browser) | found 2 issues, both fixed ([validation report](docs/validation-report.md)) |
+| Browser test (Playwright; local and iframe-hosted, desktop and phone) | 14/14 checks |
+| Hand-check fixture | balances 50, 46, 6 → order 24; with PO-104 in week 4: 50, 10, −30 → order 60 |
+| Held-out forecast (792 forecast/actual pairs, 11 SKUs) | WAPE 13.8% vs 22.7% naive; bias −7.4%; 2 SKUs lose to naive |
+| Supplier-message extraction, live Gemini run (labelled notes) | 12/12 clear notes exact, 15/15 invalid or malicious notes stopped, 0 unsafe proposals ([details](docs/ai-usage.md#evaluation)) |
 
-The numbers describe the synthetic generator, not real demand. [Limitations](docs/limitations.md) are listed openly.
+## Limitations
+
+Synthetic data; a deliberately simple policy (fixed safety stock, no MOQ, capacity or budget); weak forecasts for intermittent items; a small, hand-written AI evaluation set; free-tier AI limits. Full list: [docs/limitations.md](docs/limitations.md).
 
 ## Run locally
 
-Requires Python 3.12+ (numpy 2.5 does not support 3.11).
+Requires Python 3.12+.
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 streamlit run app.py
-python scripts/verify.py          # lint, data reproduction, tests, independent check, AI eval
+python scripts/verify.py                     # lint, data reproduction, tests, independent check, AI eval
+python scripts/browser_smoke.py http://localhost:8501   # optional; also works against the hosted URL
 ```
 
-Windows PowerShell shortcuts: `scripts\setup.ps1`, `scripts\demo.ps1`, `scripts\verify.ps1`.
+**Live AI (optional, free):** create a key in [Google AI Studio](https://aistudio.google.com/apikey), copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and set `GEMINI_API_KEY` (git-ignored). Free-tier prompts may be used by Google to improve its products, which is acceptable here only because the data is synthetic.
 
-**Live AI locally (optional, free):** create a key at [Google AI Studio](https://aistudio.google.com/apikey), copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`, and set `GEMINI_API_KEY`. The file is git-ignored. Free-tier prompts may be used by Google to improve its products, which is acceptable here only because all data is synthetic.
+**Your own data:** choose *Upload my CSVs*; headers must match `data/sample/`. Uploads stay in memory for your session. In Live AI mode the app asks for consent before any PO lines from uploaded files are sent to Gemini.
 
-**Your own data:** choose *Upload my CSVs*. The headers must match `data/sample/`, documented in [docs/data-dictionary.md](docs/data-dictionary.md). Invalid files are rejected with file, row and column errors. Uploads stay in memory for your session only.
+## Deployment
 
-## Repository layout
+Streamlit Community Cloud, entry point `app.py`, branch `main`, Python 3.12. `GEMINI_API_KEY` is set in the app's Secrets. See [maintenance](docs/maintenance.md) for redeploys, key rotation and rollback.
 
-```
-app.py                    Streamlit entry point (thin)
-src/dpc/                  generate · ingest · forecast · backtest · metrics · inventory · scenario
-                          pipeline · ai · explain · narrative · exports · charts · ui
-data/sample, data/fixture synthetic demo data and the hand-check fixture
-ai/prompts, ai/replay     prompt templates and recorded model answers (keyed by prompt hash)
-ai/eval                   labelled supplier notes and evaluation results
-tests/                    pytest suite incl. Streamlit AppTest
-scripts/                  verify, independent check, browser smoke test, recording helpers
-docs/                     methodology, AI usage, validation report, limitations, maintenance
-```
+## Future improvements
+
+Croston/SBA for intermittent items (as a separately held-out experiment), service-level-based safety stock, MOQ and budget constraints, multi-echelon supply, and supplier messages from e-mail or EDI instead of copy-paste.
 
 ## Documentation
-[Data dictionary](docs/data-dictionary.md) · [Decision log](docs/decision-log.md) · [AI usage](docs/ai-usage.md) · [Validation report](docs/validation-report.md) · [Limitations](docs/limitations.md) · [Maintenance](docs/maintenance.md)
+
+[Methodology](docs/methodology.md) · [AI usage](docs/ai-usage.md) · [Validation report](docs/validation-report.md) · [Decision log](docs/decision-log.md) · [Data dictionary](docs/data-dictionary.md) · [Limitations](docs/limitations.md) · [Maintenance](docs/maintenance.md)
 
 ## License
+
 MIT. Built with Python, pandas, Streamlit, Plotly, Pydantic and openpyxl, with AI assistance as described in [docs/ai-usage.md](docs/ai-usage.md).
