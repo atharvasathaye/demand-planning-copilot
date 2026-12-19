@@ -62,7 +62,7 @@ Screenshots were taken and inspected after each design iteration at 1920×1080, 
 |---|---|---|
 | Product design | KPI context text truncated; filter control clipped; stepper wrapped; proposal table too narrow and Confirm below the fold; impact panel below the fold after confirmation; chart labels colliding and date ticks clipped; tables clipping columns on the audit page; KPI cards and header buttons truncated at 1024–1280 px | shorter context text; wrapping KPI and filter rows; proposal table restructured; confirmed view shows the impact first; chart margins and label anchors; explicit column widths |
 | Demand planner | revised and with-order lines overlapped before arrival; one outlier flattened the bias chart; 16% vs 16% hid a real difference; ISO dates in explanations | with-order line drawn from the week before arrival; bias capped at ±40% with true labels; one decimal for the losing SKUs; consistent dates |
-| Hiring manager (first 15 seconds) | no product identity, default red accents, the AI workflow was below the fold and the demo buttons were in the sidebar | header with logo and tagline, theme tokens, guided example with one primary action on the overview |
+| First-time visitor (first 15 seconds) | no product identity, default red accents, the AI workflow was below the fold and the demo buttons were in the sidebar | header with logo and tagline, theme tokens, guided example with one primary action on the overview |
 
 The regression scenario was re-checked after every iteration: baseline 4 items / $4,845; PO-2011 delay 5 items / $6,333, HG-001 MONITOR → ORDER, 0 → 24 units, +$1,488; WAPE 13.8% vs 22.7%, bias −7.4%. No calculation changed in this phase.
 
