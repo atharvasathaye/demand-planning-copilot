@@ -5,8 +5,8 @@ Status as of 2026-12-19 (redesign release). Earlier sections keep the evidence f
 ## Submission review · Windows, Python 3.13
 
 - [Verification log](test-report.md) · 181 tests passed, including invalidating an edited proposal, changing promotion lift and preserving dataset provenance in Excel. The independent calculation matched 192 of 192 values.
-- [Browser checks](browser-checks.md) · 16 of 16 on the local app. The phone test now follows the supplier message through confirmation and measures the position of both panels. The downloaded purchasing brief and workbook reconcile to the same plan.
-- The static walkthrough worked at widths of 360, 390, 768 and 1366 pixels. All four image steps loaded at each width.
+- [Browser checks](browser-checks.md) · 16 of 16 locally and 16 of 16 on [the deployed app](https://demand-planning-copilot.streamlit.app/) in a signed-out browser. The phone test now follows the supplier message through confirmation and measures the position of both panels. The downloaded purchasing brief and workbook reconcile to the same plan.
+- The [published walkthrough](https://atharvasathaye.github.io/demand-planning-copilot/) worked at widths of 360, 390, 768 and 1366 pixels. All four image steps loaded at each width.
 - The recorded demo uses saved outputs. This review did not send data to a live model.
 
 The following sections document previous runs.

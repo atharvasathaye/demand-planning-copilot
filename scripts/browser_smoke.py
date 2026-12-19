@@ -52,7 +52,10 @@ def app_root(pg: Page, timeout_s: float = 240) -> Frame | Page:
 
 def settle(ms: int = 400) -> None:
     """Wait for the Streamlit rerun to finish (status widget gone) instead of fixed sleeps."""
-    app.wait_for_timeout(ms)
+    # Cloud renders a Stop button while a rerun is active and can show the previous page
+    # for a network round trip before that button appears.
+    app.wait_for_timeout(ms if app is page.main_frame else max(ms, 1400))
+    app.get_by_role("button", name="Stop", exact=True).first.wait_for(state="hidden", timeout=120000)
     app.wait_for_function("() => !document.querySelector('[data-testid=\"stStatusWidget\"]')", timeout=120000)
     app.wait_for_timeout(250)
 
@@ -136,6 +139,7 @@ with sync_playwright() as p:
 
     def confirm():
         click("Confirm change to PO-2011")
+        app.get_by_text("Impact of the confirmed change", exact=False).first.wait_for(timeout=20000)
         ok = text("Impact of the confirmed change") and text("additional purchasing") and text("MONITOR → ORDER")
         shot("04_impact.png")
         return ok, "impact panel shown"
@@ -171,6 +175,7 @@ with sync_playwright() as p:
 
     def reset():
         click("Reset")
+        app.get_by_test_id("stMetricValue").filter(has_text="$4,845").first.wait_for(timeout=20000)
         return metric("Recommended order value") == "$4,845", metric("Recommended order value")
     step("Reset returns to the baseline", reset)
 

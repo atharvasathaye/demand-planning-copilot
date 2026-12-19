@@ -81,7 +81,7 @@ Details: [methodology](docs/methodology.md) · [AI usage and evaluation](docs/ai
 |---|---|
 | Automated tests (unit, integration, Streamlit AppTest for every page, concurrency, design-token contrast) | all pass in CI on Python 3.12 and 3.13 ([validation report](docs/validation-report.md)) |
 | Independent re-implementation (standard library only) vs exported Excel | 192/192 values match |
-| Browser test (Playwright, desktop and phone, local) | [16/16 checks](docs/browser-checks.md) |
+| Browser test (Playwright, desktop and phone, local and public Streamlit) | [16/16 checks](docs/browser-checks.md) |
 | Hand-check fixture | balances 50, 46, 6 → order 24; with PO-104 in week 4: 50, 10, −30 → order 60 |
 | Held-out forecast (792 forecast/actual pairs, 11 SKUs) | WAPE 13.8% vs 22.7% naive; bias −7.4%; 2 SKUs lose to naive |
 | Supplier-message extraction, live Gemini run (labelled notes) | 12/12 clear notes exact, 15/15 invalid or malicious notes stopped, 0 unsafe proposals ([details](docs/ai-usage.md#evaluation)) |
