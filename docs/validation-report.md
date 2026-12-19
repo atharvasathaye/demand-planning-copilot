@@ -68,6 +68,15 @@ URL: https://demand-planning-copilot.streamlit.app (Streamlit Community Cloud, P
 | Tabs | Forecast accuracy, Data & audit trail (HG-010 trace: need 74 → 78 units, $1,154.40) and Method render |
 | Screen sizes | 1440×900 and 390×844 pass. At 820×1180 KPI labels were cut off; fixed by wrapping them (checked at 820 px locally) |
 
+Live AI on the public app (key in Streamlit Secrets, tested 19 Dec 2026 UTC, 3 Gemini calls, two notes not in the evaluation set):
+
+| Note | Result |
+|---|---|
+| "…PO-2007 slipped: it now lands in week 4 instead of week 2. Quantity stays 120." | Gemini answered in 831 ms; Python refused it because PO-2007 is unconfirmed. Nothing changed |
+| "…the under-bed storage tote order PO-2002 is delayed from week 2 to week 5. Same 120 units." | Gemini answered in 788 ms; validated in Python; after confirmation HG-004 order 72 → 192 units, order value $5,949 (equal to a local run). The live explanation (764 ms) contained only Python-filled numbers |
+
+The usage counter showed the calls against the 60-per-day cap.
+
 Every scenario figure above equals the value from running the same commit's pipeline locally (`build_plan` on `data/sample` and `data/fixture`).
 
 Not done on the live app: the Excel file was not downloaded there. The export code is the same one checked by `scripts/independent_check.py` (192/192 values match). One deployment note: a push to `main` was not picked up within about 3 minutes, so the app was rebooted from the dashboard.
