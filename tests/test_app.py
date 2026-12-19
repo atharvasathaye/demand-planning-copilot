@@ -221,3 +221,16 @@ def test_method_page_lists_status_definitions(app):
     text = md(at)
     for s in ("EXPEDITE", "ORDER", "MANUAL REVIEW", "MONITOR", "HEALTHY"):
         assert s in text
+
+
+def test_valid_custom_message_absorbed_without_new_purchasing(app):
+    """N33: a genuine Gemini answer recorded on the deployed app; the delay is valid but needs no new order."""
+    at = nav(app, "supplier")
+    at.pills(key="example").set_value("Valid custom message").run()
+    at.button(key="extract").click().run()
+    assert "VALIDATED IN PYTHON" in md(at) and "gemini" in md(at)
+    at.button(key="confirm").click().run()
+    assert at.session_state["changes"][0] == {**at.session_state["changes"][0], "po_line_id": "PO-2001", "new_plan_week": 5}
+    assert "No order or action changed" in " ".join(c.value for c in at.caption)
+    at.button(key="tour_back").click().run()
+    assert metrics(at)["Recommended order value"] == "$4,845"

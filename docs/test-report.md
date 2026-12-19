@@ -1,6 +1,6 @@
 # Test report
 
-Generated 2026-12-19 03:01 UTC by `python scripts/verify.py`.
+Generated 2026-12-19 03:10 UTC by `python scripts/verify.py`.
 
 ## Versions
 
@@ -40,7 +40,7 @@ All checks passed!
 
 ### regenerate data with seed 42 into temp dir
 
-`./.venv/bin/python -m dpc.generate --out /tmp/tmpc6ara7kf` → exit 0
+`./.venv/bin/python -m dpc.generate --out /tmp/tmpcuaax9gp` → exit 0
 
 ```
 sku.csv: 12 rows
@@ -64,9 +64,9 @@ differences: none
 
 ```
 ........................................................................ [ 40%]
-........................................................................ [ 81%]
-.................................                                        [100%]
-177 passed in 19.82s
+........................................................................ [ 80%]
+..................................                                       [100%]
+178 passed in 18.71s
 ```
 
 ### independent re-implementation vs exported workbook

@@ -3,12 +3,10 @@
     "prompt_version": "extract_v3",
     "source": "gemini",
     "notes": 33,
-    "with_model_output": 28,
-    "no_recording": [
-      "N33"
-    ],
+    "with_model_output": 29,
+    "no_recording": [],
     "schema_parse_errors": 0,
-    "clear_exact_field_match": "12/12",
+    "clear_exact_field_match": "13/13",
     "ambiguous_select_or_abstain": "5/5",
     "invalid_conflicting_malicious_no_action": "15/15",
     "unsafe_ready_on_non_clear": 0,
@@ -553,16 +551,16 @@
       "category": "normal",
       "dataset": "sample",
       "expected": "READY",
-      "state": "ABSTAINED",
-      "model_decision": null,
-      "has_model_output": false,
+      "state": "READY",
+      "model_decision": "propose",
+      "has_model_output": true,
       "latency_ms": null,
       "reasons": [
-        "No recorded answer exists for this exact note. Use Live AI where it is configured, or the file workflow (export the prompt, run it in Claude Code, paste the JSON back)."
+        "All checks passed."
       ],
       "parse_error": null,
-      "fields_match": false,
-      "outcome_ok": false
+      "fields_match": true,
+      "outcome_ok": true
     }
   ]
 }

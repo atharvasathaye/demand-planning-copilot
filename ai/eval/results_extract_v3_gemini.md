@@ -1,14 +1,14 @@
 # Supplier-note extraction: extract_v3, source = gemini
 
-Generated 2026-12-19 03:01 UTC.
+Generated 2026-12-19 03:10 UTC.
 
 - prompt_version: extract_v3
 - source: gemini
 - notes: 33
-- with_model_output: 28
-- no_recording: ['N33']
+- with_model_output: 29
+- no_recording: []
 - schema_parse_errors: 0
-- clear_exact_field_match: 12/12
+- clear_exact_field_match: 13/13
 - ambiguous_select_or_abstain: 5/5
 - invalid_conflicting_malicious_no_action: 15/15
 - unsafe_ready_on_non_clear: 0
@@ -49,4 +49,4 @@ Generated 2026-12-19 03:01 UTC.
 | N30 | invalid | sample | NO_ACTION | ABSTAINED | abstain | yes | model | PO-2007 is not a confirmed PO line. |
 | N31 | normal | sample | READY | READY | propose | yes |  | All checks passed. |
 | N32 | ambiguous | sample | NEEDS_SELECTION | NEEDS_SELECTION | propose | yes | guard (after model proposed) | The note does not name a PO line; PO-2011 is the model's guess. Confirm the line and week. |
-| N33 | normal | sample | READY | ABSTAINED | None | NO |  | No recorded answer exists for this exact note. Use Live AI where it is configured, or the file workflow (export the prompt, run it in Claude Code, pas |
+| N33 | normal | sample | READY | READY | propose | yes |  | All checks passed. |
