@@ -137,7 +137,7 @@ table.dpc tr.chg td {{background:#F7F9FD;}}
 .imp {{border:1px solid {BORDER}; border-radius:{RADIUS['lg']}px; padding:10px 12px; background:{SURFACE};}}
 .imp .k {{font-size:12px; color:{TEXT_2}; font-weight:500;}}
 .imp .v {{font-size:22px; font-weight:650; color:{TEXT}; font-variant-numeric:tabular-nums; line-height:1.3;}}
-.imp .v s {{color:{NEUTRAL}; font-weight:500; font-size:16px; margin-right:6px;}}
+.imp .v .was {{color:{NEUTRAL}; font-weight:500; font-size:16px; margin-right:6px;}}
 .imp .d {{font-size:12.5px; color:{TEXT_2}; font-variant-numeric:tabular-nums;}}
 .imp.chg {{border-color:{BLUE}; box-shadow: inset 3px 0 0 {BLUE};}}
 .trail {{border-left:2px solid {BORDER}; margin-left:8px; padding-left:16px;}}
@@ -149,8 +149,38 @@ table.dpc tr.chg td {{background:#F7F9FD;}}
 .st-key-kpis {{flex-wrap:wrap;}}
 .st-key-kpis > div {{flex:1 1 168px; min-width:168px;}}
 .st-key-qfilters {{flex-wrap:wrap; row-gap:8px;}}
-.st-key-bench {{flex-wrap:wrap; row-gap:16px; align-items:flex-start;}}
-.st-key-bench_l {{flex:1 1 340px; min-width:300px;}} .st-key-bench_r {{flex:1.4 1 440px; min-width:300px;}}
+.st-key-kpis [data-testid="stMetricLabel"] {{min-height:32px;}}
+[data-testid="stSidebar"] [data-testid="stRadio"] small {{color:#c6d5e6;}}
+.st-key-guide {{background:linear-gradient(110deg,#e2f6f2,#f1f6ff);border-color:#bfdedb!important;}}
+.eyebrow {{color:#056960;letter-spacing:.1em;font-size:11px;font-weight:700;margin-bottom:3px;}}
+.decision {{margin:8px 0 2px; font-size:16px;}}
+[data-testid="stMetric"] {{background:#fff;box-shadow:0 2px 3px #132b4708;}}
+.st-key-kpis [data-testid="stMetric"] {{border-top:3px solid #4071cc;}}
+.st-key-kpi1 [data-testid="stMetric"] {{border-top-color:#c57728;}}
+.st-key-kpi2 [data-testid="stMetric"] {{border-top-color:#138276;}}
+.st-key-kpi3 [data-testid="stMetric"] {{border-top-color:#758ba3;}}
+.st-key-kpi4 [data-testid="stMetric"] {{border-top-color:#795cb1;}}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{color:#c1d3e6;}}
+[data-testid="stMain"] [data-testid="stExpander"] {{background:white;}}
+@media(max-width:700px) {{
+  .st-key-plan_header [data-testid="stHorizontalBlock"] {{gap:8px;}}
+  .st-key-plan_header [data-testid="stColumn"]:nth-child(n+2) {{min-width:0!important;flex:1 1 44%!important;width:44%!important;}}
+  .st-key-plan_header [data-testid="stColumn"]:first-child {{min-height:31px;}}
+  .st-key-kpis [data-testid="stMetric"] > div {{padding:10px!important;}}
+  .st-key-kpis [data-testid="stMetricLabel"] span:has([data-testid="stMetricIcon"]) {{display:none;}}
+  .st-key-kpis [data-testid="stMetricLabel"] p {{font-size:12px;line-height:1.25;}}
+  .st-key-kpis [data-testid="stMetricDelta"] p {{font-size:11px;}}
+  .st-key-kpis > div:last-child [data-testid="stMetricLabel"] {{min-height:16px;}}
+  .st-key-kpis [data-testid="stMetricValue"] {{font-size:23px;}}
+  .st-key-guide .muted {{display:none;}}
+  .dpc-sub,.steps .arrow {{display:none;}}
+  .dpc-title {{font-size:18px;}}
+  .steps {{gap:5px;}}
+  .st-key-kpis > div {{min-width:0;flex:1 1 140px;}}
+  .impact {{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  .imp .v {{font-size:18px;overflow-wrap:anywhere;}}
+  table.dpc {{font-size:12px;table-layout:fixed;overflow-wrap:anywhere;}}
+}}
 @media (prefers-reduced-motion: reduce) {{ * {{transition:none !important; animation:none !important;}} }}
 </style>
 """

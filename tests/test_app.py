@@ -234,3 +234,23 @@ def test_valid_custom_message_absorbed_without_new_purchasing(app):
     assert "No order or action changed" in " ".join(c.value for c in at.caption)
     at.button(key="tour_back").click().run()
     assert metrics(at)["Recommended order value"] == "$4,845"
+
+
+def test_editing_a_note_invalidates_an_approval(app):
+    at = app.button(key="try_delay").click().run()
+    at.button(key="extract").click().run()
+    assert at.button(key="confirm")
+    at.text_area(key="note").set_value("The shipment will arrive at a different time.").run()
+    assert not at.exception and at.session_state["proposal"] is None
+    assert "confirm" not in [btn.key for btn in at.button]
+    assert not at.session_state["changes"]
+
+
+def test_promotion_slider_replaces_scenario_and_reset_restores_plan(app):
+    at = nav(app, "supplier")
+    at.slider(key="lift_4").set_value(75).run()
+    at.button(key="demo_4").click().run()
+    assert not at.exception and at.session_state["changes"][0]["lift_pct"] == 75
+    assert "PROMOTION SCENARIO" in md(at)
+    at.button(key="reset").click().run()
+    assert not at.exception and metrics(at)["Recommended order value"] == "$4,845"

@@ -1,11 +1,11 @@
 # Test report
 
-Generated 2026-12-19 03:10 UTC by `python scripts/verify.py`.
+Generated 2026-12-19 18:18 UTC by `python scripts/verify.py`.
 
 ## Versions
 
 ```
-python 3.13.18
+python 3.13.14
 pandas 3.0.5
 numpy 2.5.3
 streamlit 1.68.0
@@ -32,7 +32,7 @@ Overall: PASS (6/6 steps).
 
 ### lint (ruff)
 
-`./.venv/bin/python -m ruff check . --exclude .venv` → exit 0
+`python -m ruff check . --exclude .venv` → exit 0
 
 ```
 All checks passed!
@@ -40,7 +40,7 @@ All checks passed!
 
 ### regenerate data with seed 42 into temp dir
 
-`./.venv/bin/python -m dpc.generate --out /tmp/tmpcuaax9gp` → exit 0
+`python -m dpc.generate --out <temporary-directory>` → exit 0
 
 ```
 sku.csv: 12 rows
@@ -60,18 +60,18 @@ differences: none
 
 ### pytest (all tests, incl. Streamlit AppTest)
 
-`./.venv/bin/python -m pytest -q -p no:cacheprovider -rs` → exit 0
+`python -m pytest -q -p no:cacheprovider -rs` → exit 0
 
 ```
-........................................................................ [ 40%]
-........................................................................ [ 80%]
-..................................                                       [100%]
-178 passed in 18.71s
+........................................................................ [ 39%]
+........................................................................ [ 79%]
+.....................................                                    [100%]
+181 passed in 24.29s
 ```
 
 ### independent re-implementation vs exported workbook
 
-`./.venv/bin/python ./scripts/independent_check.py ./data/sample --export` → exit 0
+`python .\scripts\independent_check.py .\data\sample --export` → exit 0
 
 ```
 Independent check: 192/192 values match
@@ -79,7 +79,7 @@ Independent check: 192/192 values match
 
 ### recorded-AI evaluation (recorded Claude answers)
 
-`./.venv/bin/python -m dpc.ai_eval run --source claude` → exit 0
+`python -m dpc.ai_eval run --source claude` → exit 0
 
 ```
 {

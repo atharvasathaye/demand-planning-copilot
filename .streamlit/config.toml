@@ -32,7 +32,7 @@ headingFontWeights = [650, 600, 600, 600, 600, 600]
 baseFontSize = 15
 metricValueFontSize = "28px"
 metricValueFontWeight = 650
-paddingTop = "1.5rem"
+paddingTop = "1rem"
 paddingBottom = "2rem"
 redColor = "#BF3030"
 orangeColor = "#A65B00"
@@ -42,5 +42,9 @@ grayColor = "#52647A"
 chartCategoricalColors = ["#2459D3", "#087F78", "#7A5AA6", "#A65B00", "#3E7CB1", "#7D899B"]
 
 [theme.sidebar]
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F5F7FA"
+backgroundColor = "#12283F"
+secondaryBackgroundColor = "#23415E"
+textColor = "#F1F6FC"
+primaryColor = "#68E2D2"
+linkColor = "#83EBDB"
+borderColor = "#42607B"

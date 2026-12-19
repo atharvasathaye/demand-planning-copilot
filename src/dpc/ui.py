@@ -201,6 +201,9 @@ def main() -> None:
     if target in PAGES:
         go(target)
     choice, mode, live_ok = _sidebar()
+    if choice != UPLOAD:
+        for key in ("_upload_models", "_upload_sig"):
+            st.session_state.pop(key, None)
     bundle = _get_bundle(choice)
     if bundle is None:
         _header_bare(choice)
@@ -211,7 +214,14 @@ def main() -> None:
         st.error(f"{len(bundle.errors)} validation error(s). Planning is blocked until the files are fixed; nothing was filled or guessed.")
         st.dataframe(bundle.issues_frame(), hide_index=True, width="stretch")
         return
-    models = _fit(bundle.signature, bundle)
+    if choice == UPLOAD:
+        # Keep user-provided models scoped to this session, never in the shared resource cache.
+        if st.session_state.get("_upload_sig") != bundle.signature:
+            st.session_state._upload_models = fit_models(bundle)
+            st.session_state._upload_sig = bundle.signature
+        models = st.session_state._upload_models
+    else:
+        models = _fit(bundle.signature, bundle)
     base_plan = build_plan(bundle, models)
     try:
         scen_bundle = apply_changes(bundle, _changes())
@@ -246,7 +256,7 @@ def _sidebar() -> tuple[str, str, bool]:
             st.caption(f":material/check_circle: Live AI available · {st.session_state.get('live_calls', 0)} call(s) this session · "
                        f"{g['calls_today']}/{g['max_per_day']} today (all visitors)")
         st.divider()
-        st.caption(f"All data is synthetic and fictional. No real company, customer or supplier data. "
+        st.caption(("Use de-identified files only. " if choice == UPLOAD else "Fictional data for demonstration. ") +
                    f"[Source code and method]({REPO_URL})")
     return choice, mode, live_ok
 
@@ -275,21 +285,21 @@ def _get_bundle(choice: str) -> DataBundle | None:
 # ---------------------------------------------------------------- header
 def _brand() -> None:
     raw(f'<div class="dpc-head">{T.LOGO_SVG}<div><div class="dpc-title">Demand Planning Copilot</div>'
-        '<div class="dpc-sub">Inventory planning and supplier exception management</div></div></div>')
+        '<div class="dpc-sub">Identify inventory risks, evaluate supplier changes and decide what to order this week.</div></div></div>')
 
 
 def _header_bare(choice: str) -> None:
     _brand()
-    raw(f'<div class="dpc-meta"><span class="chip">Dataset <b>{html(choice)}</b></span>'
-        '<span class="chip warn">Synthetic demo data</span></div>')
+    raw(f'<div class="dpc-meta"><span class="chip">Dataset <b>{html(choice)}</b></span></div>')
 
 
 def _header(c: Ctx) -> None:
-    left, mid, right = st.columns([3.6, 1.1, 1], vertical_alignment="center")
+    header = st.container(key="plan_header")
+    left, mid, right = header.columns([3.6, 1.1, 1], vertical_alignment="center")
     with left:
         _brand()
     data = _export(c)
-    mid.download_button("Export", data=data, file_name="replenishment_plan_synthetic.xlsx", icon=":material/download:",
+    mid.download_button("Export", data=data, file_name="replenishment_plan.xlsx" if c.choice == UPLOAD else "replenishment_plan_synthetic.xlsx", icon=":material/download:",
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="dl", width="stretch",
                         help="Excel workbook: executive summary, action queue, projections, forecast, receipts, assumptions and data checks.")
     has = bool(st.session_state.changes) or st.session_state.get("proposal")
@@ -299,16 +309,15 @@ def _header(c: Ctx) -> None:
         st.rerun()
     ai_chip = ('<span class="chip live">AI <b>Live · Gemini</b></span>' if c.mode == LIVE
                else '<span class="chip">AI <b>Recorded demo</b></span>')
+    data_tag = 'Uploaded data' if c.choice == UPLOAD else 'Synthetic demo data'
     scn = ""
     if c.has_scn:
-        scn = '<span class="chip scn">Scenario <b>' + html(" · ".join(x.label() for x in _changes())) + "</b></span>"
+        tag = "PLANNER-CONFIRMED SCENARIO" if any(isinstance(x, POChange) for x in _changes()) else "PROMOTION SCENARIO"
+        scn = f'<span class="chip scn">{tag} · <b>' + html(" · ".join(x.label() for x in _changes())) + "</b></span>"
     raw(f'<div class="dpc-meta"><span class="chip">Week of <b>{C.PLANNING_DATE:%b %d, %Y}</b></span>'
         f'<span class="chip">Dataset <b>{html(c.choice.split(" (")[0])}</b></span>'
-        f'<span class="chip"><b>{len(c.plan.exceptions)}</b> SKUs</span><span class="chip warn">Synthetic demo data</span>'
+        f'<span class="chip"><b>{len(c.plan.exceptions)}</b> SKUs</span><span class="chip warn">{data_tag}</span>'
         f'{ai_chip}{scn}</div>')
-    if c.has_scn:
-        raw('<div class="muted" style="margin:2px 0 6px 0"><span class="badge" style="background:#FFF1DC;color:#7A4300">'
-            'PLANNER-CONFIRMED SCENARIO</span> Figures below include the confirmed change. Reset returns to the baseline.</div>')
 
 
 def _export(c: Ctx) -> bytes:
@@ -317,7 +326,7 @@ def _export(c: Ctx) -> bytes:
     if cache and cache[0] == key:
         return cache[1]
     frames = build_frames(c.plan, c.models, c.choice, c.bundle.issues_frame(), [x.label() for x in _changes()],
-                          base_plan=c.base_plan, categories=c.cats)
+                          base_plan=c.base_plan, categories=c.cats, uploaded=c.choice == UPLOAD)
     data = to_xlsx(frames)
     st.session_state.recon = reconcile(data, frames)
     st.session_state._xlsx = (key, data)
@@ -330,6 +339,45 @@ def _counts(ex: pd.DataFrame) -> dict:
     return {"action": int(a.isin(["EXPEDITE", "ORDER"]).sum()), "expedite": int((a == "EXPEDITE").sum()),
             "order": int((a == "ORDER").sum()), "review": int((a == "MANUAL REVIEW").sum()),
             "orders": int((ex["order_units"] > 0).sum()), "value": float(ex["order_spend_usd"].sum()), "units": int(ex["order_units"].sum())}
+
+
+def _brief(c: Ctx) -> str:
+    """Printable, self-contained, escaped text only. Never include notes, prompts or credentials."""
+    now, base = _counts(c.plan.exceptions), _counts(c.base_plan.exceptions)
+    delta = now["value"] - base["value"]
+    changes = " · ".join(html(x.label()) for x in _changes()) or "Baseline"
+    source = "Uploaded data" if c.choice == UPLOAD else "Synthetic data"
+    rows = []
+    for sku in c.plan.exceptions["sku"]:
+        rec = c.plan.recs[sku]
+        if T.action_label(rec.action) not in {"EXPEDITE", "ORDER", "MANUAL REVIEW"}:
+            continue
+        before = c.base_plan.recs[sku].order_units
+        rows.append(f"<tr><td>{html(sku)} · {html(rec.product)}</td><td>{html(T.action_label(rec.action))}</td>"
+                    f"<td>{before:,}</td><td>{rec.order_units:,}</td><td>&#36;{rec.order_spend_usd:,.2f}</td></tr>")
+    table = "".join(rows[:12]) or '<tr><td colspan="5">No urgent actions this week.</td></tr>'
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekly purchasing brief</title>
+<style>body{{font:15px/1.5 system-ui;color:#142c42;margin:4% auto;max-width:900px;padding:0 4%}}
+h1{{border-top:5px solid #08796d;padding-top:12px}}strong{{color:#00675e}}
+table{{width:100%;border-collapse:collapse;font-size:13px}}td,th{{text-align:right;padding:8px;border-bottom:1px solid #ccd8df}}
+th{{background:#e7f4f2}}td:first-child,th:first-child{{text-align:left;overflow-wrap:anywhere}}
+@media print{{body{{margin:0;padding:0;font-size:12px}}td,th{{padding:5px}}}}</style>
+<body><h1>Weekly purchasing brief</h1><p>{source} · Week of {C.PLANNING_DATE:%B %d, %Y} · USD</p>
+<p>{changes}</p><h2>&#36;{now["value"]:,.2f} recommended · {now["units"]:,} units</h2>
+<p>Baseline &#36;{base["value"]:,.2f} · Change {delta:+,.2f} USD in recommended purchasing.</p>
+<p><strong>{now["expedite"]} expedite · {now["order"]} order · {now["review"]} manual review</strong></p>
+<table><thead><tr><th>Item</th><th>Action</th><th>Base units</th><th>Plan units</th><th>Plan cost</th></tr></thead>
+<tbody>{table}</tbody></table><p>Showing {min(12,len(rows))} of {len(rows)} items requiring action or review.
+Totals cover the full plan. See the Excel export for all items.</p>
+<p>Expedite items risk running out before a regular order can arrive. Resolve missing inputs on manual reviews before ordering.
+Reassess next week. No purchases have been placed.</p></body></html>"""
+
+
+def _download_brief(c: Ctx) -> None:
+    st.download_button("Download purchasing brief", data=_brief(c), file_name="weekly_purchasing_brief.html",
+                       mime="text/html", icon=":material/description:", on_click="ignore",
+                       help="Open the standalone summary in a browser to print or save as PDF.")
 
 
 def _kpis(c: Ctx) -> None:
@@ -378,7 +426,7 @@ def _impact(c: Ctx, compact: bool = False) -> None:
                                                             or sex.loc[s, "action"] != bex.loc[s, "action"])]
 
     def card(label, before, after, delta, chg):
-        mid = f"<s>{before}</s>{after}" if chg else f"{after}"
+        mid = f'<span class="was">{before} → </span>{after}' if chg else f"{after}"
         return f'<div class="imp{" chg" if chg else ""}"><div class="k">{label}</div><div class="v">{mid}</div><div class="d">{delta}</div></div>'
 
     dv = k["value"] - b["value"]
@@ -407,13 +455,13 @@ def _impact(c: Ctx, compact: bool = False) -> None:
 def page_overview() -> None:
     c = CTX
     st.markdown("## Planning overview")
-    raw('<p class="lead">Identify inventory risks, evaluate supplier changes and decide what to order this week.</p>')
     _kpis(c)
     if c.has_scn:
         _impact(c, compact=True)
     elif c.choice in GUIDE and not st.session_state.get("hide_guide"):
         _guide_strip(c)
     sku = _queue(c)
+    _download_brief(c)
     left, right = st.columns([1.7, 1], gap="medium")
     with left:
         _item_detail(c, sku)
@@ -423,13 +471,11 @@ def page_overview() -> None:
 
 def _guide_strip(c: Ctx) -> None:
     po, item, late = GUIDE[c.choice]
-    with st.container(border=True):
+    with st.container(border=True, key="guide"):
         txt, btn = st.columns([2, 1], vertical_alignment="center")
         with txt:
-            raw(f'<div><b>Guided example · supplier delay</b> <span class="muted">· about 30 seconds</span></div>'
-                f'<div class="muted" style="margin:2px 0 6px 0">The supplier says {po} for the {item} will arrive {late}. '
-                f'Follow the update from message to revised order.</div>' + _steps(["Review plan", "Supplier update", "Review proposal",
-                                                                                     "Compare plans"], 0))
+            raw(f'<div class="eyebrow">30 SECOND WALKTHROUGH</div><b>What if {po} arrives {late}?</b>'
+                f'<div class="muted">Review the supplier message and see how the delay affects the order for the {item}.</div>')
         with btn:
             if st.button("Try a supplier delay", key="try_delay", type="primary", icon=":material/play_arrow:", width="stretch"):
                 _load_example(c.choice, 0)
@@ -514,14 +560,14 @@ def _queue(c: Ctx) -> str:
         styled, hide_index=True, width="stretch", key="queue", on_select="rerun", selection_mode="single-row",
         height=min(35 * (len(show) + 1) + 3, 458),
         column_config={
-            "Status": st.column_config.TextColumn(width=134, help="Click a row to see its projection. Status definitions: Methodology page."),
-            "SKU": st.column_config.TextColumn(width=72), "Product": st.column_config.TextColumn(width=190),
-            "Order qty": st.column_config.NumberColumn("Order qty (u)", format="localized", help="Recommended order, rounded up to the case pack"),
-            "Order value ($)": st.column_config.NumberColumn(format="localized", help="Order qty x unit cost (not placed)"),
-            "Δ order": st.column_config.NumberColumn("Δ order (u)", format="%+d", help="Change vs baseline plan"),
-            "Runs out": st.column_config.TextColumn(help="First week with projected stock below zero, without a new order"),
-            "Below safety": st.column_config.TextColumn(help="First week below safety stock, without a new order"),
-            "Backorder risk": st.column_config.NumberColumn("Backorder risk (u)", format="localized",
+            "Status": st.column_config.TextColumn(width=128, help="Click a row to see its projection. Status definitions: Methodology page."),
+            "SKU": st.column_config.TextColumn(width=72), "Product": st.column_config.TextColumn(width=166),
+            "Order qty": st.column_config.NumberColumn("Qty (u)", width=70, format="localized", help="Recommended order, rounded up to the case pack"),
+            "Order value ($)": st.column_config.NumberColumn("Value ($)", width=83, format="localized", help="Order qty x unit cost (not placed)"),
+            "Δ order": st.column_config.NumberColumn("Δ qty", width=65, format="%+d", help="Change vs baseline plan"),
+            "Runs out": st.column_config.TextColumn(width=86, help="First week with projected stock below zero, without a new order"),
+            "Below safety": st.column_config.TextColumn(width=104, help="First week below safety stock, without a new order"),
+            "Backorder risk": st.column_config.NumberColumn("At risk (u)", width=88, format="localized",
                                                             help="Worst single week of projected backorders before a new order can arrive"),
         })
     rows = tuple(ev.selection.rows) if ev and ev.selection else ()
@@ -557,7 +603,16 @@ def _item_detail(c: Ctx, sku: str, chooser: bool = True) -> None:
             raw(f'<div style="margin-bottom:6px">{T.badge(r.action)} <b style="font-size:17px">{html(sku)} · '
                 f'{html(r.product.replace(" (hand-check fixture)", ""))}</b></div>')
     b, s_ = c.base_plan.recs[sku], c.plan.recs[sku]
-    raw(f'<div class="why">{html(narrative.why(s_)).replace("**", "")}</div>')
+    if not chooser and s_.action == "ORDER" and s_.closes and s_.order_units:
+        w = s_.arrival_week
+        later = next((i for i, qty in enumerate(s_.closes_with_order, 1) if i > w and qty < 0), None)
+        warning = f" Without another order, stock turns negative in week {later}. Review again next week." if later else ""
+        raw(f'<div class="why"><b>Order {s_.order_units:,} units this week</b> '
+            f'({s_.order_units // s_.case_pack} cases of {s_.case_pack}). This raises projected week {w} closing stock '
+            f'from {s_.close_at_arrival:,} to {s_.closes_with_order[w - 1]:,} units '
+            f'against a safety target of {s_.safety_units:,}.{warning}</div>')
+    else:
+        raw(f'<div class="why">{html(narrative.why(s_)).replace("**", "")}</div>')
     if not b.closes:
         return
     changed = c.has_scn and (s_.closes != b.closes)
@@ -631,13 +686,15 @@ def _flow_state(p: dict | None, note: str) -> tuple[str, int, dict[int, str]]:
     return ("Blocked by validation" if g.state == "BLOCKED" else "No change proposed"), 2, {2: "stop"}
 
 
-def _load_example(choice: str, i: int) -> None:
+def _load_example(choice: str, i: int, lift_override: int | None = None) -> None:
     label, kind, payload = SCENARIOS[choice][i]
     _reset_scenario()
     if kind == "note":
         st.session_state.note = payload
     else:
         sku, w, lift = payload
+        if lift_override is not None:
+            lift = lift_override
         st.session_state.changes.append(PromoChange(sku=sku, plan_week=w, lift_pct=lift).model_dump())
         st.session_state.focus_sku = sku
 
@@ -646,8 +703,6 @@ def page_supplier() -> None:
     c = CTX
     ss = st.session_state
     st.markdown("## Supplier updates")
-    raw('<p class="lead">Turn a supplier message into a validated purchase-order change. The AI proposes, Python checks every value '
-        'against the PO records, and you decide.</p>')
     p = ss.get("proposal")
     status, cur, over = _flow_state(p, ss.get("note", ""))
     raw(f'<div class="muted" style="margin-bottom:2px">Status: <b style="color:{T.TEXT}">{html(status)}</b></div>'
@@ -667,18 +722,20 @@ def page_supplier() -> None:
         if rows:
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         promos = [(i, s) for i, s in enumerate(SCENARIOS.get(c.choice, [])) if s[1] == "promo"]
-        for i, (label, _, _) in promos:
-            st.caption("A planned promotion is a planner input, not a supplier message: it is applied directly as a scenario.")
-            if st.button(f"Apply scenario: {label}", key=f"demo_{i}"):
-                _load_example(c.choice, i)
+        for i, (_, _, (sku, week, default)) in promos:
+            lift = st.slider(f"{sku} · {c.plan.recs[sku].product} · week {week} demand lift (%)",
+                             0, 100, int(default), 5, key=f"lift_{i}")
+            st.caption("Starts from the baseline plan and replaces any current scenario. Set to 0 to remove the promotion.")
+            if st.button(f"Apply scenario: {sku} +{lift}%", key=f"demo_{i}"):
+                _load_example(c.choice, i, lift)
                 go("overview")
 
 
 def _workbench(c: Ctx, p: dict | None) -> None:
-    bench = st.container(horizontal=True, gap="large", key="bench")  # side by side when wide, stacked when narrow
-    with bench.container(key="bench_l"):
+    left, right = st.columns([1, 1.2], gap="medium")
+    with left:
         _message_panel(c)
-    with bench.container(key="bench_r"):
+    with right:
         st.markdown("**Proposal**")
         if p:
             _proposal_card(p, c)
@@ -693,17 +750,21 @@ def _confirmed_view(c: Ctx, pos: list) -> None:
     ss = st.session_state
     _impact(c)
     if pos:
-        a, b = st.columns([1.7, 1], gap="medium")
         sku = c.bundle.inbound.set_index("po_line_id").loc[pos[-1].po_line_id, "sku"]
-        with a:
-            raw(f'<div style="margin:4px 0">{T.badge(c.plan.recs[sku].action)} <b>{html(sku)} · '
-                f'{html(c.plan.recs[sku].product.replace(" (hand-check fixture)", ""))}</b></div>')
-            _item_detail(c, sku, chooser=False)
-        with b:
-            _before_after(c, pos[-1])
-            if st.button("Back to the planning overview", key="tour_back", icon=":material/arrow_back:", width="stretch"):
-                ss.tour = 0
-                go("overview")
+        rec = c.plan.recs[sku]
+        raw(f'<div class="decision">{T.badge(rec.action)} <b>{html(sku)} · '
+            f'{html(rec.product.replace(" (hand-check fixture)", ""))}</b></div>')
+        _item_detail(c, sku, chooser=False)
+        _before_after(c, pos[-1])
+        _download_brief(c)
+        if st.button("Back to the planning overview", key="tour_back", icon=":material/arrow_back:"):
+            ss.tour = 0
+            go("overview")
+
+
+def _invalidate_proposal() -> None:
+    st.session_state.proposal = None
+    st.session_state.confirmed = False
 
 
 def _message_panel(c: Ctx) -> None:
@@ -712,7 +773,7 @@ def _message_panel(c: Ctx) -> None:
     if examples:
         st.pills("Examples", list(examples), key="example", label_visibility="collapsed", on_change=_pick_example, wrap=True,
                  args=(c.choice, examples), help="Load an example message (resets the scenario)")
-    note = st.text_area("Message from the supplier", key="note", height=110, label_visibility="collapsed",
+    note = st.text_area("Message from the supplier", key="note", height=100, on_change=_invalidate_proposal, label_visibility="collapsed",
                         placeholder="Paste or type a supplier message, e.g. 'PO-2011 now arrives in week 5'",
                         help="Treated as data, never executed. Max 800 characters; e-mail addresses and phone numbers are redacted "
                              "before any model call.")
@@ -723,8 +784,7 @@ def _message_panel(c: Ctx) -> None:
         if c.choice == UPLOAD:
             consent = st.checkbox("Send this message and the PO lines from my uploaded files to Google Gemini", key="live_consent")
     else:
-        st.caption("Recorded demo: the example messages replay answers recorded from Gemini and Claude. New text needs Live AI or the "
-                   "file workflow.")
+        st.caption("Recorded examples use saved Gemini and Claude responses. Switch to Live AI for new messages.")
     with st.container(horizontal=True, gap="small"):
         go_extract = st.button("Extract proposal", key="extract", type="primary", icon=":material/auto_awesome:",
                                disabled=not note.strip() or not consent)
@@ -803,19 +863,15 @@ def _proposal_card(p: dict, c: Ctx) -> None:
     if g.state == "READY":
         cur_d, new_d = C.future_week_date(g.current_week), C.future_week_date(g.new_week)
         eta_chg, qty_chg = g.new_week != g.current_week, g.new_qty != g.current_qty
-        rows = [
-            ("Purchase order", "record", f"<b>{html(g.po_line_id)}</b>", "matched", False),
-            ("Product", "record", f"{html(g.product or '')} ({html(g.sku)})", "", False),
-            ("Arrival", "ai", f"Week {g.current_week} · {cur_d:%b %d}", f"Week {g.new_week} · {new_d:%b %d}" if eta_chg else "unchanged", eta_chg),
-            ("Quantity", "ai", f"{g.current_qty:,} units", f"{g.new_qty:,} units" if qty_chg else "unchanged", qty_chg),
-        ]
-        body = "".join(f'<tr class="{"chg" if chg else ""}"><td><b>{n}</b><br>{T.src_chip(src)}</td><td>{cur}</td>'
-                       f'<td>{"<b>" + new + "</b>" if chg else new}</td></tr>' for n, src, cur, new, chg in rows)
-        raw('<span class="badge" style="background:#E5F3EC;color:#12704B">VALIDATED IN PYTHON</span>'
-            f'<table class="dpc"><tr><th style="width:30%">Field</th><th>Current record</th><th>Proposed by AI</th></tr>{body}</table>'
-            f'<div class="muted" style="margin:2px 0 4px 0">{T.src_chip("python")} Validation passed · {T.src_chip("human")} '
-            'Nothing changes until you confirm</div>')
-        st.caption(md(f"Evidence quoted from the message: “{g.evidence}”") + (f" · date read as {g.new_date}" if g.new_date else ""))
+        arrival = f"W{g.current_week} · {cur_d:%b %d}"
+        proposed = f"W{g.new_week} · {new_d:%b %d}" if eta_chg else "Unchanged"
+        qty = f"{g.new_qty:,} units" if qty_chg else "Unchanged"
+        raw('<span class="badge" style="background:#E5F3EC;color:#12704B">VALIDATED IN PYTHON</span> '
+            f'<b>{html(g.po_line_id)}</b> · {html(g.product or "")} ({html(g.sku)})'
+            '<table class="dpc"><tr><th>Field</th><th>PO record</th><th>AI proposal</th></tr>'
+            f'<tr><td>Arrival</td><td>{arrival}</td><td><b>{proposed}</b></td></tr>'
+            f'<tr><td>Quantity</td><td>{g.current_qty:,} units</td><td><b>{qty}</b></td></tr></table>')
+        st.caption(md(f"Supplier evidence · “{g.evidence}”"))
         row = st.container(horizontal=True, gap="small")
         if row.button(f"Confirm change to {g.po_line_id}", key="confirm", type="primary", icon=":material/check:"):
             _confirm(c, g, g.po_line_id, g.new_week, g.new_qty, g.current_week, g.current_qty, g.evidence, p)
@@ -882,7 +938,8 @@ def _before_after(c: Ctx, ch: POChange) -> None:
     line = c.bundle.inbound.set_index("po_line_id").loc[ch.po_line_id]
     sku = line["sku"]
     b, s = c.base_plan.recs[sku], c.plan.recs[sku]
-    st.markdown(f"**Affected item · {sku}**")
+    left, right = st.columns(2, gap="medium")
+    left.markdown(f"**Affected item · {sku}**")
     if not b.closes:
         st.info(f"{sku} needs manual review; no recommendation to compare.")
         return
@@ -893,11 +950,11 @@ def _before_after(c: Ctx, ch: POChange) -> None:
         "After": [T.action_label(s.action), f"W{s.first_stockout_week}" if s.first_stockout_week else "—", f"{s.close_at_arrival:,}",
                   f"{s.order_units:,} u", f"${s.order_spend_usd:,.0f}"],
     })
-    st.dataframe(t, hide_index=True, width="stretch")
+    left.dataframe(t, hide_index=True, width="stretch")
     old_w = C.future_week_index(line["eta_week"])
     facts = explain.build_facts(b, s, ch.po_line_id, old_w, ch.new_plan_week or old_w,
                                 int(line["open_qty"]) if ch.new_open_qty else None, ch.new_open_qty)
-    if c.mode == LIVE:
+    if c.mode == LIVE and c.choice != UPLOAD:
         cache = _explain_cache()
 
         def live_fn(prompt):
@@ -910,13 +967,14 @@ def _before_after(c: Ctx, ch: POChange) -> None:
         ex = explain.explain(facts, mode="live", live_fn=live_fn)
     else:
         ex = explain.explain(facts)
-    st.markdown("**Why**")
-    if ex["used"] == "model":
-        raw(f'<span class="src" style="background:#EEF2FB;color:#2C3E86">AI-WRITTEN · numbers filled by Python</span> '
-            f'<span class="muted">{html(ex["source"])}</span>')
-    else:
-        raw(f'{T.src_chip("python")} <span class="muted">STANDARD TEXT · AI text unavailable or failed checks</span>')
-    raw(f'<div class="why" style="border-left-color:{T.TEAL};background:#F2F8F7">{html(ex["text"])}</div>')
+    with right:
+        st.markdown("**Why**")
+        if ex["used"] == "model":
+            raw(f'<span class="src" style="background:#EEF2FB;color:#2C3E86">AI-WRITTEN · numbers filled by Python</span> '
+                f'<span class="muted">{html(ex["source"])}</span>')
+        else:
+            raw(f'{T.src_chip("python")} <span class="muted">STANDARD TEXT · AI text unavailable or failed checks</span>')
+        raw(f'<div class="why" style="border-left-color:{T.TEAL};background:#F2F8F7">{html(ex["text"])}</div>')
 
 
 # ---------------------------------------------------------------- page: forecast performance

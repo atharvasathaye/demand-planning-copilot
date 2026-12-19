@@ -44,7 +44,7 @@ lines = ["# Test report", "", f"Generated {datetime.now(timezone.utc):%Y-%m-%d %
 lines += ["", f"Overall: {'PASS' if not failed else 'FAIL'} ({len(results) - len(failed)}/{len(results)} steps).", "", "## Command output", ""]
 for n, cmd, rc, out in results:
     tail = "\n".join(out.splitlines()[-25:])
-    lines += [f"### {n}", "", f"`{cmd.replace(str(ROOT), '.').replace(PY, 'python')}` → exit {rc}", "", "```", tail, "```", ""]
+    lines += [f"### {n}", "", f"`{cmd.replace(PY, 'python').replace(td, '<temporary-directory>').replace(str(ROOT), '.')}` → exit {rc}", "", "```", tail, "```", ""]
 (ROOT / "docs" / "test-report.md").write_text("\n".join(lines), encoding="utf-8")
 print("wrote docs/test-report.md")
 sys.exit(1 if failed else 0)

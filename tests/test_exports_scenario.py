@@ -78,3 +78,15 @@ def test_promo_scenario_applies_lift_once_and_undo(sample_bundle, sample_models,
     # undo = drop the change -> identical to baseline
     p3 = build_plan(apply_changes(sample_bundle, []), sample_models)
     assert p3.exceptions.equals(sample_plan.exceptions)
+
+
+def test_uploaded_workbook_has_accurate_provenance(sample_plan, sample_models, sample_bundle):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    frames = build_frames(sample_plan, sample_models, "Upload my CSVs", sample_bundle.issues_frame(), [], uploaded=True)
+    wb = load_workbook(BytesIO(to_xlsx(frames)))
+    assert wb["Executive Summary"]["A2"].value.startswith("UPLOADED DATA")
+    for name in ("Executive Summary", "Assumptions"):
+        assert "synthetic" not in str(list(wb[name].values)).lower()

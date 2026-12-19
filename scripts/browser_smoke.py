@@ -162,6 +162,13 @@ with sync_playwright() as p:
         return ok, f"summary {v}; action queue total {aq:,.2f}"
     step("Excel download (from inside the app frame) reopens and reconciles", download)
 
+    def brief():
+        with page.expect_download(timeout=30000) as dl:
+            app.get_by_role("button", name="Download purchasing brief").first.click()
+        data = Path(dl.value.path()).read_text(encoding="utf-8")
+        return all(t in data for t in ("6,333.00", "4,845.00", "+1,488.00", "HG-001", "Synthetic data")), "baseline, total, delta, SKU"
+    step("Purchasing brief matches the workbook", brief)
+
     def reset():
         click("Reset")
         return metric("Recommended order value") == "$4,845", metric("Recommended order value")
@@ -217,9 +224,28 @@ with sync_playwright() as p:
     def mobile():
         ok, d = no_page_scroll()
         ok = ok and metric("Items requiring action") == "4" and app.get_by_role("button", name="Try a supplier delay").count() > 0
+        title = app.locator(".dpc-head").first.bounding_box()
+        export = app.get_by_role("button", name="Export").first.bounding_box()
+        guide = app.get_by_role("button", name="Try a supplier delay").first.bounding_box()
+        ok = ok and title["y"] + title["height"] < export["y"] and guide["y"] < 844
         shot("08_mobile.png")
         return ok, d
     step("Phone (390x844): renders, primary action visible, no page-wide horizontal scroll", mobile)
+    def mobile_supplier():
+        click("Try a supplier delay")
+        click("Extract proposal")
+        note = app.get_by_role("textbox").first.bounding_box()
+        proposal = app.get_by_text("Proposal", exact=True).first.bounding_box()
+        button = app.get_by_role("button", name="Confirm change to PO-2011").first.bounding_box()
+        stacked = note["y"] + note["height"] < proposal["y"]
+        inside = all(b["x"] >= 0 and b["x"] + b["width"] <= 391 for b in (note, proposal, button))
+        app.get_by_text("Proposal", exact=True).first.evaluate("el => el.scrollIntoView({block:'center'})")
+        settle()
+        shot("09_mobile_proposal.png")
+        click("Confirm change to PO-2011")
+        ok = stacked and inside and text("MONITOR → ORDER") and text("1,488") and no_page_scroll()[0]
+        return ok, f"stacked={stacked}, controls fit={inside}"
+    step("Phone: proposal below the message, confirmation works, revised order visible", mobile_supplier)
     browser.close()
 
 passed = sum(ok for _, ok, _ in results)

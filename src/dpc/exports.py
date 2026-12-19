@@ -122,7 +122,8 @@ def summary_rows(plan: PlanResult, base_plan: PlanResult | None, models: ModelRe
 
 
 def build_frames(plan: PlanResult, models: ModelResults, dataset: str, bundle_issues: pd.DataFrame,
-                 scenario_labels: list[str], base_plan: PlanResult | None = None, categories: dict | None = None) -> dict[str, pd.DataFrame]:
+                 scenario_labels: list[str], base_plan: PlanResult | None = None, categories: dict | None = None,
+                 *, uploaded: bool = False) -> dict[str, pd.DataFrame]:
     ex = plan.exceptions.copy()
     ex["category"] = ex["sku"].map(categories or {}).fillna("")
     ex["action"] = ex["action"].map(T.action_label)
@@ -147,6 +148,11 @@ def build_frames(plan: PlanResult, models: ModelResults, dataset: str, bundle_is
         "Assumptions": pd.DataFrame(ASSUMPTIONS, columns=["topic", "assumption"]),
         "Data Checks": validation[["check", "status", "detail"]],
     }
+    if uploaded:
+        frames[SUMMARY].loc[frames[SUMMARY]["item"] == "Data", "value"] = "UPLOADED DATA - check source inputs before use"
+        assumptions = frames["Assumptions"]
+        assumptions.loc[assumptions["topic"] == "Data", "assumption"] = "Planner-provided CSVs."
+        assumptions.loc[assumptions["topic"] == "Demand target", "assumption"] = "demand_units must represent unconstrained demand."
     frames["_priority"] = ex[ex["action"].isin(["EXPEDITE", "ORDER"])][["sku", "product", "action", "order_units", "order_spend_usd",
                                                                          "first_stockout_week", "first_safety_breach_week"]]
     return frames
@@ -161,7 +167,7 @@ def _write_summary(ws, frames: dict[str, pd.DataFrame]) -> None:
     s = frames[SUMMARY]
     ws["A1"] = "Demand Planning Copilot - Replenishment plan"
     ws["A1"].font = Font(bold=True, size=16, color="13263D")
-    ws["A2"] = "SYNTHETIC DEMO DATA - all products, suppliers and figures are fictional."
+    ws["A2"] = s.loc[s["item"] == "Data", "value"].iloc[0]
     ws["A2"].font = Font(bold=True, color="A65B00")
     r = 4
     scen = s.loc[s["item"] == "Scenario", "value"].iloc[0]
@@ -220,7 +226,10 @@ def _write_summary(ws, frames: dict[str, pd.DataFrame]) -> None:
     r += 1
     ws.cell(r, 1, "IMPORTANT LIMITATIONS").font = Font(bold=True, color="52647A", size=10)
     r += 1
-    for lim in LIMITATIONS:
+    limits = LIMITATIONS
+    if ws["A2"].value.startswith("UPLOADED"):
+        limits = [LIMITATIONS[1], "Check forecast performance against your own history.", LIMITATIONS[3]]
+    for lim in limits:
         ws.cell(r, 1, "- " + lim)
         r += 1
     ws.cell(r + 1, 1, f"Scenario: {scen}").font = Font(italic=True, color="52647A")
@@ -295,7 +304,8 @@ def reconcile(xlsx: bytes, frames: dict[str, pd.DataFrame]) -> list[dict]:
     for item, v in expect.items():
         got = cells.get(item)
         chk(f"Summary: {item}", got is not None and abs(float(got) - v) < 0.005, f"{got} vs {v}")
-    chk("Summary: synthetic-data notice", "SYNTHETIC" in str(ws["A2"].value), str(ws["A2"].value))
+    expected = frames[SUMMARY].loc[frames[SUMMARY]["item"] == "Data", "value"].iloc[0]
+    chk("Summary: data source notice", ws["A2"].value == expected, str(ws["A2"].value))
     formula_cells = [f"{w.title}!{c.coordinate}" for w in wb.worksheets for row in w.iter_rows() for c in row
                      if isinstance(c.value, str) and c.value.startswith("=")]
     chk("No formula-like text cells", not formula_cells, ", ".join(formula_cells[:5]) or "none")
