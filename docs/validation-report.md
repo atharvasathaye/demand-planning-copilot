@@ -70,6 +70,23 @@ Timings on the build machine (Linux, 2 cores): data load 0.07 s, model fit 0.10 
 
 ## 4. Public deployment
 
+### Redesign release (commit `d8c8676`, 19 Dec 2026)
+
+Deployed from `main` after CI passed (pull request #1, then three follow-up commits, all green on Python 3.12 and 3.13). The app was rebooted from the Community Cloud dashboard and checked in a logged-out browser profile.
+
+| Check | Result |
+|---|---|
+| Redesigned interface served (header, five-page navigation, guided example) | Pass at 1211×908, 1366×768, 1440×900, 768×1024 and 390×844 |
+| Latest commit actually served | Pass: the N33 example, whose recording exists only in the latest commits, validates in Recorded demo mode |
+| Guided supplier delay → confirm | Impact panel 4 → 5 items, $4,845 → $6,333 (+$1,488 additional purchasing), HG-001 MONITOR → ORDER, 0 → 24 units |
+| Live AI, unseen message N33 | Gemini answered in 1,285 ms; validated; after confirmation the plan absorbed the change (no order or action changed); live explanation in 879 ms with Python-filled numbers |
+| Supplier workbench at about 1,200 px | First check found clipped button labels (defect 22); fixed, redeployed and re-checked |
+| Excel download from the public app | Download started from the live app; the file could not be reopened from this environment. The same workbook code passes 25/25 reconciliation checks and the hosted-mode browser test reconciles the downloaded file automatically (`scripts/browser_smoke.py https://demand-planning-copilot.streamlit.app/`) |
+
+Limitation of this check: the build environment cannot reach `*.streamlit.app`, so the Playwright test ran against a local server and a local iframe host (14/14 each), and the hosted checks above were done by hand in a browser.
+
+### First release (18 Dec 2026)
+
 URL: https://demand-planning-copilot.streamlit.app (Streamlit Community Cloud, Python 3.12, branch `main`, `app.py`). Tested 18 Dec 2026 by hand in a logged-out browser profile.
 
 | Check | Result |
