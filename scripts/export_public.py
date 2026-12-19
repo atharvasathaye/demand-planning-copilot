@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ALLOW = [
     "app.py", "README.md", "LICENSE", "requirements.txt", "requirements-dev.txt", "pyproject.toml", "Makefile",
-    ".gitignore", ".gitattributes", ".streamlit/config.toml", ".streamlit/secrets.toml.example", ".github/workflows/ci.yml",
+    ".gitignore", ".gitattributes", ".streamlit/config.toml", ".streamlit/secrets.toml.example", ".github/workflows/ci.yml", ".devcontainer/devcontainer.json",
     "src/dpc", "tests", "data/sample", "data/fixture", "ai/prompts", "ai/replay", "ai/eval", "ai/outbox/.gitkeep",
     "ai/inbox/.gitkeep", "exports/.gitkeep",
     "scripts/verify.py", "scripts/independent_check.py", "scripts/browser_smoke.py", "scripts/record_replay.py",
