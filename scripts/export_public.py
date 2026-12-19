@@ -69,7 +69,7 @@ def copy(target: Path) -> list[Path]:
 def scan(target: Path) -> list[str]:
     hits = []
     for f in sorted(target.rglob("*")):
-        if not f.is_file() or ".git" in f.parts or f.suffix in {".png", ".xlsx"}:
+        if not f.is_file() or ".git" in f.parts or f.suffix in {".png", ".gif", ".xlsx"}:
             continue
         rel = f.relative_to(target).as_posix()
         text = f.read_text(encoding="utf-8", errors="replace")

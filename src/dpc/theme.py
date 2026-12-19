@@ -149,6 +149,8 @@ table.dpc tr.chg td {{background:#F7F9FD;}}
 .st-key-kpis {{flex-wrap:wrap;}}
 .st-key-kpis > div {{flex:1 1 168px; min-width:168px;}}
 .st-key-qfilters {{flex-wrap:wrap; row-gap:8px;}}
+.st-key-bench {{flex-wrap:wrap; row-gap:16px; align-items:flex-start;}}
+.st-key-bench_l {{flex:1 1 340px; min-width:300px;}} .st-key-bench_r {{flex:1.4 1 440px; min-width:300px;}}
 @media (prefers-reduced-motion: reduce) {{ * {{transition:none !important; animation:none !important;}} }}
 </style>
 """

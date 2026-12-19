@@ -675,10 +675,10 @@ def page_supplier() -> None:
 
 
 def _workbench(c: Ctx, p: dict | None) -> None:
-    left, right = st.columns([0.9, 1.25], gap="large")
-    with left:
+    bench = st.container(horizontal=True, gap="large", key="bench")  # side by side when wide, stacked when narrow
+    with bench.container(key="bench_l"):
         _message_panel(c)
-    with right:
+    with bench.container(key="bench_r"):
         st.markdown("**Proposal**")
         if p:
             _proposal_card(p, c)
@@ -725,11 +725,9 @@ def _message_panel(c: Ctx) -> None:
     else:
         st.caption("Recorded demo: the example messages replay answers recorded from Gemini and Claude. New text needs Live AI or the "
                    "file workflow.")
-    a, b = st.columns([1.3, 1])
-    with a:
-        go_extract = st.button("Extract proposal", key="extract", type="primary", icon=":material/auto_awesome:", width="stretch",
+    with st.container(horizontal=True, gap="small"):
+        go_extract = st.button("Extract proposal", key="extract", type="primary", icon=":material/auto_awesome:",
                                disabled=not note.strip() or not consent)
-    with b:
         st.button("Clear message", key="clear_note", type="tertiary", disabled=not note.strip(), on_click=_clear_note)
     if go_extract:
         _run_extract(c, note)
@@ -818,13 +816,13 @@ def _proposal_card(p: dict, c: Ctx) -> None:
             f'<div class="muted" style="margin:2px 0 4px 0">{T.src_chip("python")} Validation passed · {T.src_chip("human")} '
             'Nothing changes until you confirm</div>')
         st.caption(md(f"Evidence quoted from the message: “{g.evidence}”") + (f" · date read as {g.new_date}" if g.new_date else ""))
-        x, y, z = st.columns([1.6, 1, 1])
-        if x.button(f"Confirm change to {g.po_line_id}", key="confirm", type="primary", icon=":material/check:", width="stretch"):
+        row = st.container(horizontal=True, gap="small")
+        if row.button(f"Confirm change to {g.po_line_id}", key="confirm", type="primary", icon=":material/check:"):
             _confirm(c, g, g.po_line_id, g.new_week, g.new_qty, g.current_week, g.current_qty, g.evidence, p)
-        if y.button("Edit message", key="edit_msg", type="secondary", width="stretch"):
+        if row.button("Edit message", key="edit_msg", type="secondary"):
             ss.proposal = None
             st.rerun()
-        z.button("Discard", key="discard", type="tertiary", width="stretch", on_click=_clear_note)
+        row.button("Discard", key="discard", type="tertiary", on_click=_clear_note)
         with st.expander("What Python checked"):
             st.markdown("- The PO line exists, is confirmed and still open\n- The evidence is quoted verbatim from the message\n"
                         "- The item named in the message matches the PO line\n- Any date agrees with the week; the new week is within "
