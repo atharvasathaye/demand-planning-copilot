@@ -151,15 +151,10 @@ table.dpc tr.chg td {{background:#F7F9FD;}}
 .st-key-qfilters {{flex-wrap:wrap; row-gap:8px;}}
 .st-key-kpis [data-testid="stMetricLabel"] {{min-height:32px;}}
 [data-testid="stSidebar"] [data-testid="stRadio"] small {{color:#c6d5e6;}}
-.st-key-guide {{background:linear-gradient(110deg,#e2f6f2,#f1f6ff);border-color:#bfdedb!important;}}
+.st-key-guide {{background:#edf6f5;border-color:#bfdedb!important;}}
 .eyebrow {{color:#056960;letter-spacing:.1em;font-size:11px;font-weight:700;margin-bottom:3px;}}
 .decision {{margin:8px 0 2px; font-size:16px;}}
-[data-testid="stMetric"] {{background:#fff;box-shadow:0 2px 3px #132b4708;}}
-.st-key-kpis [data-testid="stMetric"] {{border-top:3px solid #4071cc;}}
-.st-key-kpi1 [data-testid="stMetric"] {{border-top-color:#c57728;}}
-.st-key-kpi2 [data-testid="stMetric"] {{border-top-color:#138276;}}
-.st-key-kpi3 [data-testid="stMetric"] {{border-top-color:#758ba3;}}
-.st-key-kpi4 [data-testid="stMetric"] {{border-top-color:#795cb1;}}
+[data-testid="stMetric"] {{background:#fff;}}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{color:#c1d3e6;}}
 [data-testid="stMain"] [data-testid="stExpander"] {{background:white;}}
 @media(max-width:700px) {{
@@ -167,7 +162,6 @@ table.dpc tr.chg td {{background:#F7F9FD;}}
   .st-key-plan_header [data-testid="stColumn"]:nth-child(n+2) {{min-width:0!important;flex:1 1 44%!important;width:44%!important;}}
   .st-key-plan_header [data-testid="stColumn"]:first-child {{min-height:31px;}}
   .st-key-kpis [data-testid="stMetric"] > div {{padding:10px!important;}}
-  .st-key-kpis [data-testid="stMetricLabel"] span:has([data-testid="stMetricIcon"]) {{display:none;}}
   .st-key-kpis [data-testid="stMetricLabel"] p {{font-size:12px;line-height:1.25;}}
   .st-key-kpis [data-testid="stMetricDelta"] p {{font-size:11px;}}
   .st-key-kpis > div:last-child [data-testid="stMetricLabel"] {{min-height:16px;}}

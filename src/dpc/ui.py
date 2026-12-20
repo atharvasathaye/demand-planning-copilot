@@ -187,11 +187,11 @@ def main() -> None:
                        initial_sidebar_state="auto")
     raw(T.CSS)
     PAGES.update({
-        "overview": st.Page(page_overview, title="Planning overview", icon=":material/space_dashboard:", url_path="overview", default=True),
-        "supplier": st.Page(page_supplier, title="Supplier updates", icon=":material/local_shipping:", url_path="supplier-updates"),
-        "forecast": st.Page(page_forecast, title="Forecast performance", icon=":material/query_stats:", url_path="forecast"),
-        "audit": st.Page(page_audit, title="Data quality & audit", icon=":material/fact_check:", url_path="audit"),
-        "method": st.Page(page_method, title="Methodology", icon=":material/menu_book:", url_path="methodology"),
+        "overview": st.Page(page_overview, title="Planning overview", url_path="overview", default=True),
+        "supplier": st.Page(page_supplier, title="Supplier updates", url_path="supplier-updates"),
+        "forecast": st.Page(page_forecast, title="Forecast performance", url_path="forecast"),
+        "audit": st.Page(page_audit, title="Data quality & audit", url_path="audit"),
+        "method": st.Page(page_method, title="Methodology", url_path="methodology"),
     })
     nav = st.navigation({"Workspace": list(PAGES.values())})
     for k in ("dataset", "ai_mode", "note", "sku_pick", "qf", "qs", "qc"):  # keep widget widget values when the visitor switches pages
@@ -299,11 +299,11 @@ def _header(c: Ctx) -> None:
     with left:
         _brand()
     data = _export(c)
-    mid.download_button("Export", data=data, file_name="replenishment_plan.xlsx" if c.choice == UPLOAD else "replenishment_plan_synthetic.xlsx", icon=":material/download:",
+    mid.download_button("Export", data=data, file_name="replenishment_plan.xlsx" if c.choice == UPLOAD else "replenishment_plan_synthetic.xlsx",
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="dl", width="stretch",
                         help="Excel workbook: executive summary, action queue, projections, forecast, receipts, assumptions and data checks.")
     has = bool(st.session_state.changes) or st.session_state.get("proposal")
-    if right.button("Reset", key="reset", icon=":material/restart_alt:", width="stretch", disabled=not has,
+    if right.button("Reset", key="reset", width="stretch", disabled=not has,
                     help="Discard supplier changes and proposals; return to the baseline plan."):
         _reset_scenario()
         st.rerun()
@@ -376,7 +376,7 @@ Reassess next week. No purchases have been placed.</p></body></html>"""
 
 def _download_brief(c: Ctx) -> None:
     st.download_button("Download purchasing brief", data=_brief(c), file_name="weekly_purchasing_brief.html",
-                       mime="text/html", icon=":material/description:", on_click="ignore",
+                       mime="text/html", on_click="ignore",
                        help="Open the standalone summary in a browser to print or save as PDF.")
 
 
@@ -387,35 +387,35 @@ def _kpis(c: Ctx) -> None:
     if c.has_scn:
         d = k["action"] - b["action"]
         cols[0].metric("Items requiring action", k["action"], delta=f"{d:+d} vs baseline" if d else "no change vs baseline",
-                       delta_color="off", delta_arrow="auto" if d else "off", border=True, icon=":material/assignment_late:",
+                       delta_color="off", delta_arrow="auto" if d else "off", border=True,
                        help=f"{T.STATUS_DEFINITIONS['EXPEDITE']} / {T.STATUS_DEFINITIONS['ORDER']}")
     else:
         cols[0].metric("Items requiring action", k["action"], delta=f"{k['expedite']} expedite · {k['order']} order", delta_color="off",
-                       delta_arrow="off", border=True, icon=":material/assignment_late:", help="Items to expedite or order this week.")
+                       delta_arrow="off", border=True, help="Items to expedite or order this week.")
     d = k["expedite"] - b["expedite"]
     cols[1].metric("Projected stockouts", k["expedite"],
                    delta=(f"{d:+d} vs baseline" if d else "no change vs baseline") if c.has_scn else "expedite now",
-                   delta_color="off", delta_arrow="auto" if (c.has_scn and d) else "off", border=True, icon=":material/warning:",
+                   delta_color="off", delta_arrow="auto" if (c.has_scn and d) else "off", border=True,
                    help="Projected to run out before a regular order placed today can arrive: expedite or transfer.")
     dv = k["value"] - b["value"]
     cols[2].metric("Recommended order value", f"${k['value']:,.0f}",
                    delta=(f"{'+' if dv >= 0 else '−'}${abs(dv):,.0f} vs baseline" if dv else "no change vs baseline") if c.has_scn
                    else f"{k['orders']} orders",
-                   delta_color="off", delta_arrow="auto" if (c.has_scn and dv) else "off", border=True, icon=":material/shopping_cart:",
+                   delta_color="off", delta_arrow="auto" if (c.has_scn and dv) else "off", border=True,
                    help="Units x unit cost of the recommended orders. Proposed only; nothing is ordered by this tool, and additional "
                         "purchasing is not a saving.")
     cols[3].metric("Manual review", k["review"], delta="no auto order", delta_color="off", delta_arrow="off", border=True,
-                   icon=":material/rule:", help=T.STATUS_DEFINITIONS["MANUAL REVIEW"])
+                   help=T.STATUS_DEFINITIONS["MANUAL REVIEW"])
     if c.models.pooled:
         p = c.models.pooled
         rel = 1 - p["selected"].wape / p["naive_last"].wape
         cols[4].metric("Forecast error (WAPE)", f"{p['selected'].wape:.1%}", delta=f"naive {p['naive_last'].wape:.1%}",
-                       delta_color="off", delta_arrow="off", border=True, icon=":material/query_stats:",
+                       delta_color="off", delta_arrow="off", border=True,
                        help=f"{rel:.0%} lower than a naive last-week forecast. Weighted absolute percentage error on held-out weeks never used to choose the method (lower is better). "
                             f"Bias {p['selected'].bias:+.1%} (negative = under-forecast).")
     else:
         cols[4].metric("Forecast", "Fixed input", delta="hand-checkable", delta_color="off", delta_arrow="off", border=True,
-                       icon=":material/query_stats:", help="The hand-check uses a fixed forecast so every number can be checked by hand.")
+                       help="The hand-check uses a fixed forecast so every number can be checked by hand.")
 
 
 def _impact(c: Ctx, compact: bool = False) -> None:
@@ -474,10 +474,10 @@ def _guide_strip(c: Ctx) -> None:
     with st.container(border=True, key="guide"):
         txt, btn = st.columns([2, 1], vertical_alignment="center")
         with txt:
-            raw(f'<div class="eyebrow">30 SECOND WALKTHROUGH</div><b>What if {po} arrives {late}?</b>'
-                f'<div class="muted">Review the supplier message and see how the delay affects the order for the {item}.</div>')
+            raw(f'<div class="eyebrow">SUPPLIER DELAY</div><b>What if {po} arrives {late}?</b>'
+                f'<div class="muted">Check the revised delivery date before changing the order for the {item}.</div>')
         with btn:
-            if st.button("Try a supplier delay", key="try_delay", type="primary", icon=":material/play_arrow:", width="stretch"):
+            if st.button("Try a supplier delay", key="try_delay", type="primary", width="stretch"):
                 _load_example(c.choice, 0)
                 st.session_state.tour = 2
                 go("supplier")
@@ -490,7 +490,7 @@ def _steps(labels: list[str], current: int, states: dict[int, str] | None = None
     out = []
     for i, lab in enumerate(labels):
         cls = (states or {}).get(i) or ("done" if i < current else "now" if i == current else "")
-        out.append(f'<span class="step {cls}"><span class="n">{"✓" if cls == "done" else i + 1}</span>{html(lab)}</span>')
+        out.append(f'<span class="step {cls}"><span class="n">{i + 1}</span>{html(lab)}</span>')
     return '<div class="steps" role="list">' + '<span class="arrow" aria-hidden="true">→</span>'.join(out) + "</div>"
 
 
@@ -510,7 +510,7 @@ def _queue(c: Ctx) -> str:
     with bar:
         flt = st.segmented_control("Show", QUEUE_FILTERS, key="qf", label_visibility="collapsed") or "All"
         q = st.text_input("Search SKU or product", key="qs", placeholder="Search SKU or product", label_visibility="collapsed",
-                          icon=":material/search:", width=230)
+                          width=230)
         cats = sorted({v for v in c.cats.values() if v})
         cat = st.selectbox("Category", ["All categories"] + cats, key="qc", label_visibility="collapsed", width=190)
         st.button("Clear", key="qclear", type="tertiary", on_click=_clear_filters, help="Clear all filters",
@@ -649,7 +649,7 @@ def _inbound_panel(c: Ctx) -> None:
     with st.container(border=True):
         st.markdown("**Supplier updates**")
         st.caption("Turn a supplier message into a validated PO change. The AI proposes; Python checks; you decide.")
-        if st.button("Process a supplier update", key="go_supplier", icon=":material/arrow_forward:", width="stretch",
+        if st.button("Process a supplier update", key="go_supplier", width="stretch",
                      type="secondary"):
             go("supplier")
         rows = _watch_rows(c)
@@ -786,7 +786,7 @@ def _message_panel(c: Ctx) -> None:
     else:
         st.caption("Recorded examples use saved Gemini and Claude responses. Switch to Live AI for new messages.")
     with st.container(horizontal=True, gap="small"):
-        go_extract = st.button("Extract proposal", key="extract", type="primary", icon=":material/auto_awesome:",
+        go_extract = st.button("Extract proposal", key="extract", type="primary",
                                disabled=not note.strip() or not consent)
         st.button("Clear message", key="clear_note", type="tertiary", disabled=not note.strip(), on_click=_clear_note)
     if go_extract:

@@ -16,3 +16,10 @@ ai/inbox/*
 *.xlsx
 .streamlit/*.txt
 smoke-output/
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+*.p12
+.coverage
+htmlcov/

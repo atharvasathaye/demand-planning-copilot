@@ -17,7 +17,7 @@ h1,h2{letter-spacing:-.045em;line-height:1.06;text-wrap:balance}h1{font-size:cla
 h2{font-size:clamp(28px,3vw,40px);margin:9px 0 18px}p{color:#445d71;margin:12px 0 22px}
 .launch{display:inline-flex;background:#114dd0;color:white;font-weight:650;border-radius:9px;padding:13px 23px;text-decoration:none;gap:22px}
 .launch:hover{background:#113f9e;color:white}small{display:block;color:#4c6477;margin-top:12px}
-.panel{background:#10293f;color:white;border-radius:20px;padding:clamp(20px,3vw,36px);box-shadow:0 12px 32px #142d451a}
+.panel{background:#10293f;color:white;border-radius:10px;padding:clamp(20px,3vw,36px);box-shadow:none}
 .panel .eyebrow{color:#83e9d0}.panel svg{width:100%;display:block;margin:20px 0}.panel strong{font-size:23px}
 .numbers{border-top:1px solid #486075;padding-top:16px;display:flex;justify-content:space-between;gap:10px}
 .numbers span{display:block;font-size:13px;color:#ccdeed}
@@ -34,13 +34,13 @@ button{flex:1 1 42%;padding:9px}section{padding:25px 0}figcaption{min-height:aut
 <body>
 <header><strong><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#10293f"/>
 <path d="M7 25v-7m8 7V14m8 11V10" stroke="#91baf9" stroke-width="4"/><path d="M5 14l8-6 5 2 8-6" fill="none" stroke="#5fe3c5" stroke-width="2"/></svg>Demand Planning Copilot</strong>
-<nav><a href="#walkthrough">Walkthrough</a><a href="https://github.com/atharvasathaye/demand-planning-copilot">GitHub ↗</a></nav></header>
+<nav><a href="#walkthrough">Walkthrough</a><a href="https://github.com/atharvasathaye/demand-planning-copilot">GitHub</a></nav></header>
 <main>
 <div class="hero">
 <div><div class="eyebrow">Inventory planning · Synthetic case study</div>
-<h1>A shipment slips four weeks. What should we order?</h1>
-<p>A supplier moves 40 patio storage boxes from week 2 to week 6. Confirm the change and see which orders need attention, how much to buy and what it will cost.</p>
-<a class="launch" href="https://demand-planning-copilot.streamlit.app/" target="_blank" rel="noopener">Open live app <span>↗</span></a>
+<h1>The shipment is four weeks late. Can we wait?</h1>
+<p>We expected 40 storage boxes in week 2. They’ll arrive in week 6. By week 4 we’ll have 16 left, well below our target of 40. Ordering six cases today closes that gap.</p>
+<a class="launch" href="https://demand-planning-copilot.streamlit.app/" target="_blank" rel="noopener">Open live app </a>
 <small>Choose “Try a supplier delay” in the app. If it’s asleep, use the walkthrough below while it starts.</small></div>
 <div class="panel"><div class="eyebrow">PO-2011 · Week 4 closing inventory</div>
 <svg viewBox="0 0 440 184" role="img" aria-label="Original stock 56 units. After the delay, 16. With 24 new units, 40, matching the safety target.">
@@ -52,7 +52,7 @@ button{flex:1 1 42%;padding:9px}section{padding:25px 0}figcaption{min-height:aut
 <text x="308" y="14" text-anchor="middle" font-size="13">Safety target · 40</text>
 <g font-weight="bold"><text x="397" y="47">56</text><text x="198" y="103">16</text><text x="318" y="159">40</text></g></g></svg>
 <div class="numbers"><div><strong>24 units</strong><span>6 cases × 4</span></div><div><strong>+$1,488</strong><span>Extra purchasing</span></div><div><strong>$6,333</strong><span>Revised plan</span></div></div></div></div>
-<section id="walkthrough"><div class="eyebrow">Interactive walkthrough · Screenshots</div><h2>From message to order</h2>
+<section id="walkthrough"><div class="eyebrow">Walkthrough</div><h2>How the order changed</h2>
 <div class="steps" role="group" aria-label="Select a step">
 <button aria-pressed="true">1. Review plan</button><button aria-pressed="false">2. Read message</button>
 <button aria-pressed="false">3. Validate</button><button aria-pressed="false">4. Compare</button></div>
@@ -60,12 +60,12 @@ button{flex:1 1 42%;padding:9px}section{padding:25px 0}figcaption{min-height:aut
 <a id="zoom" href="screenshots/01_overview.png"><img id="screen" width="1440" style="height:auto" src="screenshots/01_overview.png" alt="Baseline planning dashboard with a ranked action queue"></a></figure>
 <noscript><a href="screenshots/demo.gif">See the complete walkthrough</a></noscript></section>
 <section class="grid"><div><h3>What happens next?</h3><p>Six cases bring week 4 stock back to target. Without further orders, inventory turns negative in week 7. Revisit the plan next week.</p></div>
-<div><h3>What does AI do?</h3><p>The demo replays recorded extractions. Python checks evidence and calculates quantities. A planner approves the change. No order is placed.</p>
+<div><h3>Who approves the order?</h3><p>The demo replays recorded extractions. Python checks evidence and calculates quantities. A planner approves the change. No order is placed.</p>
 <a href="https://github.com/atharvasathaye/demand-planning-copilot/blob/main/docs/ai-usage.md">Review AI checks</a></div>
-<div><h3>How reliable is it?</h3><p>On synthetic holdout data, weighted absolute percentage error was 13.8% versus 22.7% for the last-week baseline. Two items performed worse.</p>
+<div><h3>Forecast accuracy</h3><p>On synthetic holdout data, weighted absolute percentage error was 13.8% versus 22.7% for the last-week baseline. Two items performed worse.</p>
 <a href="https://github.com/atharvasathaye/demand-planning-copilot/blob/main/docs/validation-report.md">Read validation report</a></div></section>
 </main>
-<footer><span>Built by Atharva Sathaye</span><a href="https://demand-planning-copilot.streamlit.app/">Launch Demand Planning Copilot ↗</a></footer>
+<footer><span>Built by Atharva Sathaye</span><a href="https://demand-planning-copilot.streamlit.app/">Launch Demand Planning Copilot</a></footer>
 <script>
 const steps = [
 ["01_overview","Four items need action. The suggested orders total $4,845. Open the image to inspect the full dashboard."],

@@ -121,7 +121,7 @@ def bias_chart(te: pd.DataFrame, cap: float = 40.0) -> go.Figure:
     vals = t["sel_bias"] * 100
     shown = vals.clip(-cap, cap)
     col = [T.CRITICAL if b < 0 else T.TEAL for b in vals]
-    text = [f"{b:+.0f}%" + (" ▶" if b > cap else " ◀" if b < -cap else "") for b in vals]
+    text = [f"{b:+.0f}%" + (" (off scale)" if abs(b) > cap else "") for b in vals]
     fig = go.Figure(go.Bar(y=t["sku"], x=shown, orientation="h", marker_color=col, text=text, textposition="outside", cliponaxis=False,
                            textfont=dict(size=11.5), customdata=vals, hovertemplate="%{y}: bias %{customdata:+.1f}%<extra></extra>"))
     fig.add_vline(x=0, line=dict(color=T.TEXT_3, width=1))
@@ -129,5 +129,5 @@ def bias_chart(te: pd.DataFrame, cap: float = 40.0) -> go.Figure:
     fig.update_layout(height=max(300, 30 * len(t) + 70), margin=dict(l=4, r=44, t=8, b=4), plot_bgcolor=T.SURFACE, paper_bgcolor=T.SURFACE,
                       font=dict(size=12.5, family=T.FONT, color=T.TEXT), showlegend=False,
                       xaxis=dict(range=[-lim, lim], gridcolor=T.GRID, ticksuffix="%",
-                                 title=dict(text="◀ under-forecast · over-forecast ▶", font=dict(size=12, color=T.TEXT_3))))
+                                 title=dict(text="Negative = under-forecast · Positive = over-forecast", font=dict(size=12, color=T.TEXT_3))))
     return fig
