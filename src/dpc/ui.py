@@ -284,8 +284,8 @@ def _get_bundle(choice: str) -> DataBundle | None:
 
 # ---------------------------------------------------------------- header
 def _brand() -> None:
-    raw(f'<div class="dpc-head">{T.LOGO_SVG}<div><div class="dpc-title">Demand Planning Copilot</div>'
-        '<div class="dpc-sub">Identify inventory risks, evaluate supplier changes and decide what to order this week.</div></div></div>')
+    raw('<div class="dpc-head"><div><div class="dpc-title">Demand Planning Copilot</div>'
+        '<div class="dpc-sub">Weekly inventory and purchasing review</div></div></div>')
 
 
 def _header_bare(choice: str) -> None:
@@ -970,7 +970,7 @@ def _before_after(c: Ctx, ch: POChange) -> None:
     with right:
         st.markdown("**Why**")
         if ex["used"] == "model":
-            raw(f'<span class="src" style="background:#EEF2FB;color:#2C3E86">AI-WRITTEN · numbers filled by Python</span> '
+            raw(f'<span class="src" style="background:#EEF2FB;color:#2C3E86">AI summary · figures calculated in Python</span> '
                 f'<span class="muted">{html(ex["source"])}</span>')
         else:
             raw(f'{T.src_chip("python")} <span class="muted">STANDARD TEXT · AI text unavailable or failed checks</span>')

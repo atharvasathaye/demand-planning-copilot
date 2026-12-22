@@ -87,13 +87,6 @@ def contrast(fg: str, bg: str) -> float:
     return (a + 0.05) / (b + 0.05)
 
 
-LOGO_SVG = f"""<svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Demand Planning Copilot">
-<rect x="1" y="1" width="26" height="26" rx="6" fill="{NAVY}"/>
-<rect x="6" y="15" width="4" height="7" rx="1" fill="#8FB3F5"/><rect x="12" y="12" width="4" height="10" rx="1" fill="#8FB3F5"/>
-<rect x="18" y="9" width="4" height="13" rx="1" fill="#8FB3F5"/>
-<path d="M5 12 L11 8.5 L16 10 L23 5" stroke="#3FD0C4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="23" cy="5" r="1.8" fill="#3FD0C4"/></svg>"""
-
 # Minimal CSS: tabular figures, badge/chip/stepper components and spacing that the theme config cannot express.
 # Selectors use stable data-testid attributes or our own classes, never generated class names.
 CSS = f"""

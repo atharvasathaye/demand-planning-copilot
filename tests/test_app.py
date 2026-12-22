@@ -44,7 +44,7 @@ def queue(at):
 def test_default_screen_states_problem_and_kpis(app):
     text = md(app)
     assert "Planning overview" in text and "Synthetic demo data" in text
-    assert "Identify inventory risks, evaluate supplier changes and decide what to order this week." in text
+    assert "Weekly inventory and purchasing review" in text and "<svg" not in text.split("dpc-title")[0] in text
     m = metrics(app)
     assert m["Items requiring action"] == "4" and m["Projected stockouts"] == "1" and m["Recommended order value"] == "$4,845"
     assert m["Manual review"] == "2" and m["Forecast error (WAPE)"] == "13.8%"
@@ -66,7 +66,7 @@ def test_guided_supplier_delay_confirm_and_reset(app):
     at.button(key="confirm").click().run()
     assert not at.exception
     text = md(at)
-    assert "PLANNER-CONFIRMED SCENARIO" in text and "AI-WRITTEN" in text and "24 units" in text
+    assert "PLANNER-CONFIRMED SCENARIO" in text and "AI summary" in text and "24 units" in text
     assert "&#36;4,845" in text and "&#36;6,333" in text and "+&#36;1,488 additional purchasing" in text  # impact panel
     assert "MONITOR → ORDER" in text and "Confirmed · plan updated" in text
     at.button(key="tour_back").click().run()
